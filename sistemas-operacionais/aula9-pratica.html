@@ -1,560 +1,1245 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SO Interativo — Aula 9 (Unidade 4)</title>
+<title>Sistemas Operacionais — Aula 9: Clocks e Sincronização de Hardware</title>
+<!-- HTMLearning v2.18-beta.5 (20/11/2026) — Todos os campos de metadados foram informados (disciplina, aula, unidade, páginas). Dados do professor(a) não informados (campo opcional): linha A2 omitida. Nenhum conteúdo pedagógico foi inventado: as 5 abas desdobram o item do sumário colado (conceito de clock de processamento e aplicação em dispositivos de entrada/saída), conforme o título da aula. -->
 <style>
 *{box-sizing:border-box}
-body{font-family:system-ui,sans-serif;background:#f4f7f6;margin:0;padding:18px;color:#1d1d1f}
-h1{font-size:1.25rem} h2{margin-top:0}
-nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-.tab{border:2px solid #1d1d1f;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;box-shadow:3px 3px 0 #6366f1;font-weight:600}
-.tab.active{background:#6366f1;color:#fff}
-.demo{display:none;background:#fff;border:2px solid #1d1d1f;border-radius:14px;padding:16px;box-shadow:5px 5px 0 #6366f1}
-.demo.active{display:block}
-button{border:2px solid #1d1d1f;border-radius:8px;background:#fff;padding:6px 10px;cursor:pointer;font-weight:600}
-button:hover{background:#eef2ff}
-details{margin:10px 0;border-radius:10px;padding:8px 12px;border:2px solid #1d1d1f}
+:root{
+  --acento:#6B2154; --fundo:#f5f0f4; --painel:#ffffff; --tinta:#21101c; --suave:#6a5563;
+  --borda:#dcccd7; --ok:#166534; --erro:#9b1c1c; --real:#faf4f8; --ferr:#f7f4ee; --link:#6B2154;
+}
+body.escuro{
+  --fundo:#150f13; --painel:#201820; --tinta:#f1e9ef; --suave:#c0a8b8; --borda:#3a2c37;
+  --ok:#1f7a44; --erro:#a52a2a; --real:#271d25; --ferr:#241f18; --link:#f0a8d8;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fundo);color:var(--tinta);font-size:18px;line-height:1.55;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body.apresentacao{font-size:22px}
+[hidden]{display:none !important}
+a{color:var(--link)}
+:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+.envolve{max-width:1180px;margin:0 auto;padding:0 14px 40px}
+.modos{position:fixed;top:10px;right:10px;z-index:60;display:flex;gap:8px}
+.modos button{font-size:.78em;padding:8px 12px;border-radius:99px;border:2px solid var(--acento);
+  background:var(--acento);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.modos button:disabled{opacity:.5;cursor:not-allowed}
+header.topo{background:var(--acento);color:#fff;padding:22px 18px;border-radius:0 0 18px 18px;margin-bottom:14px}
+header.topo h1{margin:0 0 6px;font-size:1.5em;line-height:1.25}
+header.topo p{margin:2px 0;font-size:.9em}
+.hud{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--painel);border:3px solid var(--borda);
+  border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 4px 0 rgba(0,0,0,.07)}
+.hud .caixa{font-weight:700}
+.barra{flex:1;min-width:180px;height:16px;background:var(--borda);border-radius:99px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--acento);transition:width .2s}
+.selos{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+.selo{background:var(--acento);color:#fff;border-radius:99px;padding:4px 12px;font-size:.78em;font-weight:700}
+.selo.vazio{background:var(--borda);color:var(--tinta)}
+.faixa-abas{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:10px 6px 0;
+  background:var(--fundo);border-bottom:3px solid var(--acento);scrollbar-width:thin}
+.aba{flex:0 0 auto;white-space:nowrap;border:3px solid var(--acento);border-bottom:none;border-radius:14px 14px 0 0;
+  background:var(--acento);color:#fff;padding:10px 16px;font-size:.86em;font-weight:700;cursor:pointer;margin-bottom:-3px}
+.aba .num{display:inline-block;background:rgba(255,255,255,.25);border-radius:99px;padding:0 8px;margin-right:6px}
+.aba.ativa{background:var(--painel);color:var(--tinta);border-bottom:3px solid var(--painel);position:relative;z-index:31}
+.aba.ativa .num{background:var(--acento);color:#fff}
+.paineis{background:var(--painel);border:3px solid var(--acento);border-top:none;border-radius:0 0 18px 18px;padding:20px 18px 26px}
+.painel{display:none}
+.painel.ativo{display:block}
+.painel h2{margin:.1em 0 .5em;font-size:1.35em}
+.painel h3{font-size:1.08em;margin:1.2em 0 .5em}
+.painel h4{font-size:1em;margin:.6em 0 .3em}
+.missao{background:var(--acento);color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.dupla{grid-template-columns:1fr}}
+.cartao{border:3px solid var(--borda);border-radius:14px;padding:12px 16px;background:var(--painel);
+  box-shadow:0 4px 0 rgba(0,0,0,.07);margin:12px 0}
+.cartao.real{background:var(--real)}
+.cartao.ferr{background:var(--ferr)}
+.cartao ul{margin:.3em 0;padding-left:1.2em}
+.cartao li{margin:.45em 0}
+.demo{border:3px solid var(--acento);border-radius:16px;padding:14px 16px;margin:18px 0;background:var(--painel)}
+.prever{background:#fff4cf;color:#3a2a05;border:3px solid #b45309;border-radius:12px;padding:12px 14px;font-weight:600}
+body.escuro .prever{background:#3b2f10;color:#ffeec2}
+.instrucoes{background:#fff9e6;color:#3a2f0c;border:3px solid #d9a441;border-radius:12px;padding:10px 16px;margin:12px 0}
+body.escuro .instrucoes{background:#2c2513;color:#f6e6bd}
+.instrucoes ol{margin:.3em 0;padding-left:1.3em}
+.legenda{background:#eef3ff;color:#141f3a;border:3px solid #2b4cb0;border-radius:12px;padding:10px 16px;margin:12px 0}
+body.escuro .legenda{background:#171d33;color:#d8e0f7}
+.legenda ul{margin:.3em 0;padding-left:1.2em}
+.palco{border:3px dashed var(--acento);border-radius:14px;padding:14px;background:var(--real);margin:12px 0}
+.btn{background:var(--acento);color:#fff;border:2px solid var(--acento);border-radius:10px;padding:10px 16px;
+  font-size:.92em;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}
+.btn:hover{filter:brightness(1.35)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.tog{background:var(--painel);color:var(--tinta);border:2px solid var(--borda);font-weight:600}
+.btn.tog.on{background:var(--acento);color:#fff;border-color:var(--acento)}
+.btn.peq{font-size:.82em;padding:7px 11px}
+.log{max-height:280px;overflow:auto;border-left:8px solid var(--acento);padding:6px 12px;background:var(--painel);margin-top:10px}
+.msg{border:2px solid var(--borda);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:.94em}
+.msg.ok{border-color:var(--ok)}
+.msg.erro{border-color:var(--erro)}
+.msg.info{border-color:var(--acento)}
+.observa{background:var(--ferr);border:2px dashed var(--suave);border-radius:10px;padding:8px 14px;margin:10px 0;font-size:.92em}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.metrica{border:3px solid var(--borda);border-radius:12px;padding:10px;background:var(--painel);text-align:center}
+.metrica b{display:block;font-size:1.25em}
+.no{border:3px solid var(--borda);border-radius:10px;padding:8px 12px;margin:6px 0;background:var(--painel);font-size:.92em}
+.no.atual{border-color:#b45309;font-weight:700}
+.no.ok{border-color:var(--ok)}
+.no.erro{border-color:var(--erro)}
+.rotulo-slider{display:block;font-weight:600;margin-top:8px;font-size:.92em}
+input[type=range]{width:100%}
+textarea{width:100%;padding:10px;border:2px solid var(--borda);border-radius:10px;background:var(--painel);color:var(--tinta);font-family:inherit;font-size:.95em}
+.quiz{border:3px solid var(--borda);border-radius:16px;padding:14px 16px;margin:18px 0;background:var(--real)}
+.termos{background:#eef3ff;color:#141f3a;border:3px solid #2b4cb0;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.93em}
+body.escuro .termos{background:#171d33;color:#d8e0f7}
+.pergunta{border-top:2px dashed var(--borda);padding-top:12px;margin-top:12px}
+.pergunta:first-of-type{border-top:none}
+.enun{font-weight:600}
+.alts{display:flex;flex-direction:column;gap:8px}
+.alt{text-align:left;background:var(--painel);color:var(--tinta);border:3px solid var(--borda);border-radius:10px;
+  padding:11px 14px;font-size:.95em;font-family:inherit;cursor:pointer}
+.alt:hover:not(:disabled){border-color:var(--acento)}
+.alt:disabled{cursor:not-allowed}
+.alt.certa{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:700}
+.alt.errada{background:var(--erro);color:#fff;border-color:var(--erro)}
+.fb{margin-top:10px;border-radius:10px;padding:10px 14px;font-size:.95em;display:none}
+.fb.ok{display:block;background:var(--painel);border:3px solid var(--ok)}
+.fb.erro{display:block;background:var(--painel);border:3px solid var(--erro)}
+details.aprof,details.roteiro{border:3px solid var(--borda);border-radius:12px;padding:10px 16px;margin:12px 0;background:var(--real)}
+details.roteiro{background:#fff7e6}
+body.escuro details.roteiro{background:#2a2317}
+details.dicio{background:#eef3ff}
+body.escuro details.dicio{background:#171d33}
+details.conceitos{background:#eefaf1}
+body.escuro details.conceitos{background:#152a1e}
+details.buscas{background:#f3f0ff}
+body.escuro details.buscas{background:#201d2e}
+details.mito{background:#fdf2f8}
+body.escuro details.mito{background:#2a1a24}
 summary{cursor:pointer;font-weight:700}
-.info{background:#eaf4ff}.steps{background:#fff8dc}.links{background:#f2f2f2}.real{background:#eaffe8}.tool{background:#f5eaff}.quiz{background:#ffe8f0}
-.links a{color:#0a66c2;display:inline-block;margin:2px 12px 2px 0}
-.q{margin:2px}.q.ok{background:#b9f6ca}.q.bad{background:#ffb3b3}
-.fb{font-size:.85rem;background:#fff;border-radius:6px;padding:4px 8px;margin:4px 0}
-#o1,#o2,#o3,#o4,#o5,#o6,#painel1{background:#fff;border:2px dashed #999;border-radius:8px;padding:10px;margin:8px 0;min-height:40px}
-.bar{display:inline-block;border:2px solid #1d1d1f;border-radius:8px;padding:6px 12px;margin:3px;cursor:pointer;background:#fff;font-weight:600}
-.layer{display:block;border:2px solid #1d1d1f;border-radius:10px;padding:10px;margin:6px 0;cursor:pointer;background:#fff;font-weight:600}
-.layer.on{background:#6366f1;color:#fff}
-.disk{display:inline-block;border:2px solid #1d1d1f;border-radius:8px;padding:8px;margin:3px;font-weight:600;background:#fff}
-.disk.dead{background:#ffb3b3;text-decoration:line-through}
-.rv{display:none;margin-left:6px}
-.instrucao{background:#fff3cd;border:2px solid #ffc107;border-radius:8px;padding:10px;margin:8px 0}
-.instrucao b{color:#856404}
-body.aposta .sig{display:none}
-body.aposta .sig.shown{display:inline}
-body.aposta .rv{display:inline-block}
-body.aposta .rv.off{display:none}
-#apBtn{box-shadow:3px 3px 0 #d4a017}
+dt{font-weight:700;margin-top:.6em}
+dd{margin:.15em 0 .4em 0}
+.conceito{border-bottom:2px dashed var(--borda);padding-bottom:10px;margin-bottom:10px}
+.analogia{background:var(--painel);border-left:6px solid #b45309;padding:8px 12px;border-radius:8px}
+.links li{margin:.5em 0}
+.nota{font-size:.85em;color:var(--suave)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.93em}
+th,td{border:2px solid var(--borda);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--acento);color:#fff}
+.chefao{border:4px solid #8a5a00;border-radius:16px;padding:14px 16px;background:var(--ferr);margin-top:16px}
+.mapa li{margin:.5em 0}
+.cola td:first-child{width:32%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--acento);color:#fff;
+  padding:10px 20px;border-radius:99px;font-weight:700;z-index:80;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.rodape{max-width:1180px;margin:26px auto 0;padding:0 16px 30px;font-size:.82em;color:var(--suave);line-height:1.5}
+.rodape h4{color:var(--tinta);font-size:1.05em;margin:.4em 0 .5em}
+.rodape hr{border:none;border-top:2px solid var(--borda);margin:18px 0}
+.rodape ul{padding-left:1.1em;margin:.3em 0}
+.rodape .contatos div{margin:.25em 0;word-break:break-all}
+body.apresentacao .roteiro{border-color:#8a5a00}
+@media(max-width:640px){
+  body{font-size:17px}
+  header.topo h1{font-size:1.25em;padding-right:70px}
+  .modos button{font-size:.68em;padding:7px 9px}
+  .painel h2{font-size:1.15em}
+}
 </style>
 </head>
 <body>
-<h1>💽 SO — Aula 9 (Unidade 4, págs. 10–24): hardware/software e gerenciamento de discos</h1>
-<button id="apBtn" onclick="aposta()">🎲 Modo aposta: OFF</button>
-<p>Mesma estrutura das aulas anteriores: 🌍 → 🔤 → 🎤 plano de testes → demo → 🧠 quiz (3 alternativas embaralhadas, cada uma com a própria explicação, tudo por extenso) → 🔗 Aprofundar. Com 🎲 ligado, a turma aposta antes de revelar.</p>
+<div class="modos">
+  <button id="btnModo" type="button" aria-pressed="false">🎤 Apresentação</button>
+  <button id="btnEscuro" type="button" aria-pressed="false">🌙 Escuro</button>
+</div>
 
-<details class="tool"><summary>🧰 Glossário de ferramentas (leia uma vez!)</summary><ul>
-  <li><b>ULA (ALU):</b> a "calculadora" do processador — soma, compara e decide.</li>
-  <li><b>UC (Unidade de Controle):</b> o "maestro" — busca, decodifica e comanda as instruções.</li>
-  <li><b>Clock:</b> o "metrônomo" do chip — marca o ritmo em ciclos por segundo (Hz).</li>
-  <li><b>MIPS:</b> milhões de instruções por segundo — uma régua de velocidade do processador.</li>
-  <li><b>Partição:</b> "divisão" lógica de um disco físico — como apartar uma casa em unidades C:, D:…</li>
-  <li><b>VHD:</b> arquivo que se comporta como um disco inteiro (disco virtual).</li>
-  <li><b>RAID:</b> combinar vários discos físicos em um lógico, por velocidade (0) ou segurança (1, 5).</li>
-</ul></details>
+<header class="topo">
+  <h1>⏱️ Sistemas Operacionais — Aula 9: Clocks e Sincronização de Hardware</h1>
+  <p>Unidade 4 · Páginas 25 a 32 · Aula interativa offline (arquivo único)</p>
+  <p>Trilha de sala: 30 minutos percorrendo as 5 abas · Revisão com mapa, cola rápida e Chefão</p>
+</header>
 
-<nav>
-  <button class="tab active" data-t="d1">01 CPU: ULA, UC, clock, MIPS</button>
-  <button class="tab" data-t="d2">02 E/S e as 4 camadas</button>
-  <button class="tab" data-t="d3">03 Partições</button>
-  <button class="tab" data-t="d4">04 VHDs e discos dinâmicos</button>
-  <button class="tab" data-t="d5">05 RAID 0, 1 e 5</button>
-  <button class="tab" data-t="d6">06 O disco por inteiro</button>
-</nav>
-
-<!-- 01 -->
-<section id="d1" class="demo active">
-  <h2>01 — Princípios de hardware: ULA, UC, clock e MIPS</h2>
-  <details class="real"><summary>🌍 No mundo real</summary><ul>
-    <li><b>Cozinha de restaurante:</b> a UC é o chef que lê o pedido e comanda; a ULA é o cozinheiro que executa; o clock é o ritmo da esteira; MIPS é quantos pratos saem por minuto.</li>
-    <li><b>Calculadora:</b> ao somar 7 + 5, a UC busca a instrução "somar" e a ULA faz a conta — exatamente o ciclo que você vai simular.</li>
-  </ul></details>
-  <details class="info"><summary>🔤 Mini-dicionário</summary><ul>
-    <li><b>ULA:</b> Unidade Lógica e Aritmética — executa cálculos e comparações.</li>
-    <li><b>UC:</b> Unidade de Controle — busca, decodifica e coordena as instruções.</li>
-    <li><b>Clock:</b> sinal que sincroniza tudo; 3 GHz = 3 bilhões de ciclos por segundo.</li>
-    <li><b>MIPS:</b> Milhões de Instruções Por Segundo — velocidade de processamento.</li>
-  </ul></details>
-
-  <details class="steps"><summary>🎤 Plano de testes</summary><ol>
-    <li><b>Passo 0 — entender a tela:</b> um mini-processador com UC, ULA, clock ajustável e contador de MIPS.</li>
-    <li><b>Teste 1 — executar uma instrução.</b> <i>Clicar:</i> "Executar 1 instrução". <span class="sig"><i>Vê:</i> a UC buscar e decodificar, depois a ULA calcular 7 mais 5 igual 12. <i>Significa:</i> todo programa é isso bilhões de vezes por segundo: buscar, decodificar, executar — o ciclo que a UC comanda e a ULA realiza.</span><button class="rv" onclick="rev(this)">🎲 revelar</button></li>
-    <li><b>Teste 2 — mexer no clock.</b> <i>Clicar:</i> no controle de clock e ver os MIPS mudarem. <span class="sig"><i>Vê:</i> clock maior e mais instruções por ciclo elevam os MIPS. <i>Significa:</i> MIPS igual clock vezes instruções por ciclo — por isso um chip "mais rápido" entrega mais trabalho no mesmo tempo.</span><button class="rv" onclick="rev(this)">🎲 revelar</button></li>
-  </ol></details>
-
-  <div class="instrucao">
-    <b>📋 INSTRUÇÕES PASSO A PASSO:</b><br>
-    <b>Passo 1:</b> Clique em <b>▶️ Executar 1 instrução</b> e acompanhe UC e ULA acenderem.<br>
-    <b>Passo 2:</b> Mova o controle de <b>clock</b> e o de <b>instruções por ciclo</b> — os MIPS mudam na hora.<br>
-    <b>Passo 3:</b> Clique em <b>🔄 Reiniciar</b> para zerar.<br><br>
-    <b>Dica:</b> MIPS = clock (em milhões de ciclos por segundo) vezes instruções por ciclo.
+<div class="envolve">
+  <div class="hud">
+    <span class="caixa">⭐ XP: <span id="xp">0</span></span>
+    <span class="caixa" id="progTexto">Progresso: 0 de 15 perguntas</span>
+    <span class="barra"><i id="progBarra"></i></span>
+    <span class="selos" id="selos"><span class="selo vazio">Nenhum selo ainda: complete o quiz de uma aba</span></span>
   </div>
+  <nav class="faixa-abas" id="faixa" role="tablist" aria-label="Abas da aula"></nav>
+  <main class="paineis" id="paineis"></main>
+  <noscript><p style="padding:16px">Esta aula interativa precisa de JavaScript ativado no navegador.</p></noscript>
+</div>
 
-  <div style="margin:10px 0">
-    <button onclick="runInstr()">▶️ Executar 1 instrução</button>
-    <button onclick="reset1()">🔄 Reiniciar</button><br>
-    Clock: <input type="range" id="clk" min="500" max="4000" step="100" value="3000" oninput="updMips()">
-    Instruções por ciclo: <input type="range" id="ipc" min="1" max="4" value="2" oninput="updMips()">
+<footer class="rodape">
+  <h4>📋 FICHA TÉCNICA DA AULA</h4>
+  <div>Sistemas Operacionais — Aula 9, Unidade 4, págs. 25–32 · Gerado em 25/11/2026 · 5 abas · 15 perguntas · 5 demos · cor #6B2154</div>
+  <hr>
+  <h4>🪄 SOBRE O HTMLearning · v2.18-beta.5 (20/11/2026)</h4>
+  <div>Transformar o sumário de qualquer disciplina em uma classe interativa em HTML único e offline, com previsão antes do clique, tentativa e erro guiado e exemplos reais.</div>
+  <ul>
+    <li>O que é: metodologia e arquitetura de prompts que converte sumários em aulas interativas em minutos, com IAs gratuitas.</li>
+    <li>O que entrega: 5 a 7 abas + Revisão, simulações com previsão, quiz com retry sem revelar gabarito, linguagem plana, Modos Apresentação/Leitura.</li>
+    <li>Por que é inclusivo: um único .html leve, 100% offline, roda em PC e celular e viaja em pen drive para escolas desconectadas ou áreas rurais.</li>
+  </ul>
+  <div>Idealizador do projeto: Professor Wellington Dimas da Cruz</div>
+  <div>Apoiadora do projeto: Prof.ª Dr.ª Mariella Berger Andrade (IFES / CEFOR)</div>
+  <div class="contatos">
+    <div><strong>Contatos e links do projeto:</strong></div>
+    <div>E-mail do idealizador: <a href="mailto:cloud.ai-generative@outlook.com">cloud.ai-generative@outlook.com</a></div>
+    <div>Repositório GitHub do idealizador: <a href="https://github.com/cloud-ai-Generative" target="_blank" rel="noopener">https://github.com/cloud-ai-Generative</a></div>
+    <div>Currículo Lattes do idealizador: <a href="https://lattes.cnpq.br/6801791839011321" target="_blank" rel="noopener">https://lattes.cnpq.br/6801791839011321</a></div>
+    <div>Currículo Lattes da apoiadora: <a href="https://lattes.cnpq.br/3929645439848570" target="_blank" rel="noopener">https://lattes.cnpq.br/3929645439848570</a></div>
+    <div>Site oficial do projeto: <a href="https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html" target="_blank" rel="noopener">https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html</a></div>
   </div>
-  <div id="painel1"></div>
-  <div id="o1">Clique em "Executar 1 instrução" para ver o ciclo buscar-decodificar-executar.</div>
+  <div>Licença do HTMLearning (metodologia e prompt): <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0 (Creative Commons Atribuição 4.0 Internacional)</a>. O conteúdo da aula pertence ao professor da disciplina.</div>
+</footer>
 
-  <details class="quiz"><summary>🧠 Quiz</summary>
-    <div class="qq" id="u11"><p>1) O componente que executa cálculos e comparações lógicas é a…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! A ULA é a calculadora do processador — como o cozinheiro que executa o prato.">ULA (Unidade Lógica e Aritmética)</button>
-      <button class="q" data-fb="❌ A UC comanda, mas quem calcula é a ULA.">UC (Unidade de Controle)</button>
-      <button class="q" data-fb="❌ O clock marca o ritmo, não faz contas.">clock</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u12"><p>2) Quem busca, decodifica e comanda a execução das instruções é a…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! A UC é o maestro: lê o pedido e comanda a ULA.">UC (Unidade de Controle)</button>
-      <button class="q" data-fb="❌ A ULA executa; a UC comanda.">ULA</button>
-      <button class="q" data-fb="❌ VHD é disco virtual, não parte da CPU.">VHD</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u13"><p>3) MIPS mede…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Milhões de Instruções Por Segundo — a régua de velocidade da CPU.">milhões de instruções por segundo</button>
-      <button class="q" data-fb="❌ Megabytes por segundo é taxa de transferência.">megabytes por segundo</button>
-      <button class="q" data-fb="❌ Rotações por minuto é o disco (RPM).">rotações por minuto do disco</button>
-      <p class="fb"></p></div>
-  </details>
-  <details class="links"><summary>🔗 Aprofundar</summary>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/Unidade_l%C3%B3gica_e_aritm%C3%A9tica">Unidade lógica e aritmética — Wikipédia</a>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/Unidade_de_controle">Unidade de controle — Wikipédia</a>
-    <a target="_blank" href="https://en.wikipedia.org/wiki/Million_instructions_per_second">MIPS (Wikipédia, em inglês)</a>
-  </details>
-</section>
-
-<!-- 02 -->
-<section id="d2" class="demo">
-  <h2>02 — Entrada/saída e as 4 camadas</h2>
-  <details class="real"><summary>🌍 No mundo real</summary><ul>
-    <li><b>Prédio de 4 andares:</b> Aplicativos (4º) → Utilitários (3º) → Sistema Operacional (2º) → Hardware (térreo). O pedido desce andar por andar até virar ação física no disco.</li>
-  </ul></details>
-  <details class="info"><summary>🔤 Mini-dicionário</summary><ul>
-    <li><b>Aplicativos:</b> programas do usuário (editor, navegador).</li>
-    <li><b>Utilitários:</b> ferramentas de apoio (antivírus, compactador, backup).</li>
-    <li><b>Sistema Operacional:</b> gerencia o hardware e atende os programas.</li>
-    <li><b>Hardware:</b> a parte física — discos, placas, memória.</li>
-  </ul></details>
-
-  <details class="steps"><summary>🎤 Plano de testes</summary><ol>
-    <li><b>Passo 0 — entender a tela:</b> as 4 camadas empilhadas; clique em cada uma para ver o papel e um exemplo real.</li>
-    <li><b>Teste 1 — simular uma ação.</b> <i>Clicar:</i> "Simular: extrair um ZIP". <span class="sig"><i>Vê:</i> a ação descendo camada por camada até o disco gravar os bits. <i>Significa:</i> cada camada traduz o pedido para a de baixo — o usuário não precisa saber de hardware, as camadas escondem a complexidade.</span><button class="rv" onclick="rev(this)">🎲 revelar</button></li>
-  </ol></details>
-
-  <div class="instrucao">
-    <b>📋 INSTRUÇÕES PASSO A PASSO:</b><br>
-    <b>Passo 1:</b> Clique em cada <b>camada</b> para ver o papel dela com um exemplo real.<br>
-    <b>Passo 2:</b> Clique em <b>📦 Simular: extrair um ZIP</b> e veja a ação descer as camadas.<br>
-    <b>Passo 3:</b> Clique em <b>🔄 Reiniciar</b> para refazer.<br><br>
-    <b>Dica:</b> o pedido nasce no aplicativo e vira física no hardware.
-  </div>
-
-  <span class="layer" id="L0" onclick="verLayer(0)">4º — Aplicativos</span>
-  <span class="layer" id="L1" onclick="verLayer(1)">3º — Utilitários</span>
-  <span class="layer" id="L2" onclick="verLayer(2)">2º — Sistema Operacional</span>
-  <span class="layer" id="L3" onclick="verLayer(3)">1º — Hardware</span>
-  <div style="margin:10px 0">
-    <button onclick="simZip()">📦 Simular: extrair um ZIP</button>
-    <button onclick="reset2()">🔄 Reiniciar</button>
-  </div>
-  <div id="o2">Clique nas camadas ou simule a ação.</div>
-
-  <details class="quiz"><summary>🧠 Quiz</summary>
-    <div class="qq" id="u21"><p>1) A ordem correta das camadas, de cima para baixo, é…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Aplicativos, Utilitários, Sistema Operacional e Hardware — como andares de um prédio.">aplicativos, utilitários, sistema operacional, hardware</button>
-      <button class="q" data-fb="❌ Hardware é a base, fica por último.">hardware, sistema operacional, utilitários, aplicativos</button>
-      <button class="q" data-fb="❌ Utilitários ficam acima do sistema operacional.">aplicativos, sistema operacional, utilitários, hardware</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u22"><p>2) Um compactador de arquivos (como o WinZip) é um exemplo de…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Ferramenta de apoio entre o aplicativo e o SO = utilitário.">utilitário</button>
-      <button class="q" data-fb="❌ Hardware é a parte física.">hardware</button>
-      <button class="q" data-fb="❌ O SO gerencia; o compactador é um utilitário.">sistema operacional</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u23"><p>3) Quem gerencia o hardware diretamente e o oferece aos programas é…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! O SO transforma o hardware bruto em recursos usáveis.">o sistema operacional</button>
-      <button class="q" data-fb="❌ Aplicativos usam os recursos; não os gerenciam.">o aplicativo</button>
-      <button class="q" data-fb="❌ Utilitários apoiam; quem gerencia é o SO.">o utilitário</button>
-      <p class="fb"></p></div>
-  </details>
-  <details class="links"><summary>🔗 Aprofundar</summary>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/Sistema_operacional">Sistema operacional — Wikipédia</a>
-    <a target="_blank" href="https://en.wikipedia.org/wiki/Utility_software">Utilitários (Wikipédia, em inglês)</a>
-  </details>
-</section>
-
-<!-- 03 -->
-<section id="d3" class="demo">
-  <h2>03 — Partições: primária, estendida, ativa, boot, recuperação e EFI</h2>
-  <details class="real"><summary>🌍 No mundo real</summary><ul>
-    <li><b>Casa dividida em kitnets:</b> o disco é o terreno; as partições são as kitnets. A "ativa" é a que o síndico (BIOS/UEFI) manda procurar primeiro; a "boot" guarda as chaves do sistema.</li>
-  </ul></details>
-  <details class="info"><summary>🔤 Mini-dicionário</summary><ul>
-    <li><b>Partição primária:</b> pode receber o SO e letra de unidade (C:).</li>
-    <li><b>Partição estendida:</b> um "contêiner" que se divide em unidades lógicas (D:, E:).</li>
-    <li><b>Partição ativa:</b> marcada para o firmware iniciar o boot.</li>
-    <li><b>Partição boot:</b> contém os arquivos de sistema do SO.</li>
-    <li><b>Recuperação/EFI:</b> ferramentas de reparo de fábrica; firmware e gerenciador de boot em máquinas UEFI.</li>
-  </ul></details>
-
-  <details class="steps"><summary>🎤 Plano de testes</summary><ol>
-    <li><b>Passo 0 — entender a tela:</b> jogo de classificar 6 descrições no tipo de partição.</li>
-    <li><b>Teste 1 — classificar.</b> <i>Clicar:</i> no tipo correto. <span class="sig"><i>Vê:</i> acerto/erro com o porquê e exemplo real. <i>Significa:</i> cada partição tem um papel no boot e na organização — saber qual é qual evita apagar a errada e "matar" o sistema.</span><button class="rv" onclick="rev(this)">🎲 revelar</button></li>
-  </ol></details>
-
-  <div class="instrucao">
-    <b>📋 INSTRUÇÕES PASSO A PASSO:</b><br>
-    <b>Passo 1:</b> Abaixo aparece uma <b>descrição de partição</b>.<br>
-    <b>Passo 2:</b> Clique no <b>tipo</b> correto.<br>
-    <b>Passo 3:</b> Se acertar, avança. Se errar, tenta de novo.<br>
-    <b>Passo 4:</b> São 6 descrições. Ao final, clique em "🔄 Jogar de novo".<br><br>
-    <b>Dica:</b> firma o boot = ativa; guarda o SO = boot; contêiner = estendida; fábrica = recuperação; UEFI = EFI.
-  </div>
-  <div id="o3"></div>
-
-  <details class="quiz"><summary>🧠 Quiz</summary>
-    <div class="qq" id="u31"><p>1) A partição marcada para o firmware saber onde começar o boot é a…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! A ativa é a sinalizada para iniciar o boot — como a kitnet que o síndico manda procurar primeiro.">partição ativa</button>
-      <button class="q" data-fb="❌ A estendida é um contêiner de unidades lógicas.">partição estendida</button>
-      <button class="q" data-fb="❌ A lógica fica dentro da estendida.">unidade lógica</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u32"><p>2) A partição que funciona como contêiner e pode ser dividida em unidades lógicas é a…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! A estendida "contém" as unidades lógicas D:, E:…">partição estendida</button>
-      <button class="q" data-fb="❌ A primária recebe o SO, não vira contêiner.">partição primária</button>
-      <button class="q" data-fb="❌ A boot guarda arquivos de sistema.">partição boot</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u33"><p>3) Em computadores modernos com UEFI, a partição que guarda o firmware e o gerenciador de boot é a…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! A partição EFI guarda o firmware e o boot manager nas máquinas UEFI.">partição EFI</button>
-      <button class="q" data-fb="❌ A recuperação é para reparo de fábrica.">partição de recuperação</button>
-      <button class="q" data-fb="❌ A ativa é um sinalizador, não o repositório UEFI.">partição ativa</button>
-      <p class="fb"></p></div>
-  </details>
-  <details class="links"><summary>🔗 Aprofundar</summary>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/Parti%C3%A7%C3%A3o_de_disco">Partição de disco — Wikipédia</a>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/UEFI">UEFI — Wikipédia</a>
-  </details>
-</section>
-
-<!-- 04 -->
-<section id="d4" class="demo">
-  <h2>04 — VHDs e discos dinâmicos</h2>
-  <details class="real"><summary>🌍 No mundo real</summary><ul>
-    <li><b>Box de armazenamento:</b> o VHD fixo é alugar um box inteiro vazio; o dinâmico é pagar só pelo espaço que você realmente enche.</li>
-  </ul></details>
-  <details class="info"><summary>🔤 Mini-dicionário</summary><ul>
-    <li><b>VHD:</b> arquivo que emula um disco rígido — usado em máquinas virtuais e backups.</li>
-    <li><b>VHD fixo:</b> reserva todo o tamanho desde a criação.</li>
-    <li><b>VHD dinâmico:</b> cresce conforme os dados chegam.</li>
-    <li><b>Disco dinâmico (Windows):</b> permite volumes que atravessam vários discos e recursos avançados.</li>
-  </ul></details>
-
-  <details class="steps"><summary>🎤 Plano de testes</summary><ol>
-    <li><b>Passo 0 — entender a tela:</b> um VHD de 100 GB; o controle define quantos GB de dados há dentro.</li>
-    <li><b>Teste 1 — comparar fixo e dinâmico.</b> <i>Clicar:</i> no controle de dados e ver as duas barras. <span class="sig"><i>Vê:</i> o fixo sempre ocupa 100 GB no disco físico; o dinâmico ocupa só o que há de dados. <i>Significa:</i> fixo = desempenho previsível e espaço reservado; dinâmico = economia de espaço, como pagar só pelo box que você enche.</span><button class="rv" onclick="rev(this)">🎲 revelar</button></li>
-  </ol></details>
-
-  <div class="instrucao">
-    <b>📋 INSTRUÇÕES PASSO A PASSO:</b><br>
-    <b>Passo 1:</b> Mova o controle de <b>dados dentro do VHD</b> (0 a 100 GB).<br>
-    <b>Passo 2:</b> Compare as barras <b>fixo</b> e <b>dinâmico</b> no painel.<br>
-    <b>Passo 3:</b> Clique em <b>🔄 Reiniciar</b> para refazer.<br><br>
-    <b>Dica:</b> fixo reserva tudo; dinâmico cresce com os dados.
-  </div>
-
-  Dados no VHD: <input type="range" id="vhd" min="0" max="100" value="10" oninput="updVhd()"> GB
-  <div id="o4"></div>
-
-  <details class="quiz"><summary>🧠 Quiz</summary>
-    <div class="qq" id="u41"><p>1) Um VHD de tamanho fixo, mesmo vazio, ocupa no disco físico…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! O fixo reserva todo o espaço desde a criação — como alugar o box inteiro.">todo o tamanho reservado</button>
-      <button class="q" data-fb="❌ Só o usado é o dinâmico.">apenas o espaço usado</button>
-      <button class="q" data-fb="❌ Ele reserva espaço mesmo vazio.">nada</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u42"><p>2) Um VHD dinâmico…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Cresce conforme os dados chegam — economiza espaço.">cresce conforme os dados chegam</button>
-      <button class="q" data-fb="❌ Ele cresce, não encolhe ao desligar.">encolhe ao desligar o computador</button>
-      <button class="q" data-fb="❌ Tamanho fixo é o VHD fixo.">tem tamanho fixo desde a criação</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u43"><p>3) Discos dinâmicos no Windows permitem…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Volumes que atravessam vários discos e recursos avançados.">volumes que atravessam vários discos e recursos avançados</button>
-      <button class="q" data-fb="❌ Eles habilitam MAIS recursos, não menos.">apenas partições primárias</button>
-      <button class="q" data-fb="❌ Eles existem justamente para criar volumes.">nenhum volume</button>
-      <p class="fb"></p></div>
-  </details>
-  <details class="links"><summary>🔗 Aprofundar</summary>
-    <a target="_blank" href="https://en.wikipedia.org/wiki/VHD_(file_format)">VHD (Wikipédia, em inglês)</a>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/Parti%C3%A7%C3%A3o_de_disco">Partição de disco — Wikipédia</a>
-  </details>
-</section>
-
-<!-- 05 -->
-<section id="d5" class="demo">
-  <h2>05 — RAID 0, 1 e 5</h2>
-  <details class="real"><summary>🌍 No mundo real</summary><ul>
-    <li><b>RAID 0 = dois cadernos escrevendo ao mesmo tempo:</b> mais rápido, mas se um caderno se perder, perde tudo.</li>
-    <li><b>RAID 1 = fotocópia:</b> tudo gravado em dobro — seguro, mas "caro" em espaço.</li>
-    <li><b>RAID 5 = quebra-cabeça com paridade:</b> distribui dados e paridade; se uma peça faltar, o resto reconstrói.</li>
-  </ul></details>
-  <details class="info"><summary>🔤 Mini-dicionário</summary><ul>
-    <li><b>RAID 0:</b> striping puro — máxima velocidade, zero redundância.</li>
-    <li><b>RAID 1:</b> espelhamento — cópia integral em outro disco.</li>
-    <li><b>RAID 5:</b> striping com paridade distribuída — tolera a perda de 1 disco.</li>
-  </ul></details>
-
-  <details class="steps"><summary>🎤 Plano de testes</summary><ol>
-    <li><b>Passo 0 — entender a tela:</b> 3 discos de 100 GB; escolha o RAID e veja espaço útil e tolerância.</li>
-    <li><b>Teste 1 — perder um disco.</b> <i>Clicar:</i> no RAID e depois em "Perder 1 disco". <span class="sig"><i>Vê:</i> RAID 0 perde tudo; RAID 1 e 5 sobrevivem. <i>Significa:</i> velocidade (0) e segurança (1, 5) são escolhas de projeto — estúdio de vídeo usa 0; hospital usa 1 ou 5.</span><button class="rv" onclick="rev(this)">🎲 revelar</button></li>
-  </ol></details>
-
-  <div class="instrucao">
-    <b>📋 INSTRUÇÕES PASSO A PASSO:</b><br>
-    <b>Passo 1:</b> Clique em <b>RAID 0</b>, <b>RAID 1</b> ou <b>RAID 5</b>.<br>
-    <b>Passo 2:</b> Veja espaço útil e tolerância no painel.<br>
-    <b>Passo 3:</b> Clique em <b>💥 Perder 1 disco</b> e veja o resultado.<br>
-    <b>Passo 4:</b> Clique em <b>🔄 Restaurar discos</b> para refazer.<br><br>
-    <b>Dica:</b> 0 = velocidade sem proteção; 1 = espelho; 5 = paridade distribuída.
-  </div>
-
-  <div style="margin:10px 0">
-    <button onclick="setRaid(0)">RAID 0</button>
-    <button onclick="setRaid(1)">RAID 1</button>
-    <button onclick="setRaid(5)">RAID 5</button>
-    <button onclick="loseDisk()">💥 Perder 1 disco</button>
-    <button onclick="restore5()">🔄 Restaurar discos</button>
-  </div>
-  <div id="o5"></div>
-
-  <details class="quiz"><summary>🧠 Quiz</summary>
-    <div class="qq" id="u51"><p>1) O RAID 0 prioriza…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Striping puro: máxima velocidade, nenhuma redundância.">desempenho, distribuindo os dados sem redundância</button>
-      <button class="q" data-fb="❌ Espelho é RAID 1.">segurança por espelhamento</button>
-      <button class="q" data-fb="❌ Paridade é RAID 5.">redundância por paridade</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u52"><p>2) O RAID 1 protege os dados por…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Espelhamento: cópia integral em outro disco.">espelhamento dos discos</button>
-      <button class="q" data-fb="❌ Dividir em faixas é striping (RAID 0).">divisão em faixas</button>
-      <button class="q" data-fb="❌ Paridade distribuída é RAID 5.">paridade distribuída</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u53"><p>3) O RAID 5 combina…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Striping com paridade distribuída — tolera perder 1 disco.">striping com paridade distribuída, tolerando 1 disco</button>
-      <button class="q" data-fb="❌ Espelho sem paridade é RAID 1.">espelho sem paridade</button>
-      <button class="q" data-fb="❌ Striping sem paridade é RAID 0.">striping sem paridade</button>
-      <p class="fb"></p></div>
-  </details>
-  <details class="links"><summary>🔗 Aprofundar</summary>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/RAID">RAID — Wikipédia</a>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/Disco_r%C3%ADgido">Disco rígido — Wikipédia</a>
-  </details>
-</section>
-
-<!-- 06 -->
-<section id="d6" class="demo">
-  <h2>06 — O disco por inteiro: revisão</h2>
-  <details class="real"><summary>🌍 No mundo real</summary><ul>
-    <li><b>Checklist do técnico:</b> antes de entregar a máquina, ele confere CPU, camadas, partições, VHD e RAID — exatamente o que este jogo revisa.</li>
-  </ul></details>
-
-  <details class="steps"><summary>🎤 Plano de testes</summary><ol>
-    <li><b>Passo 0 — entender a tela:</b> jogo de classificar 6 afirmações no tópico da aula.</li>
-    <li><b>Teste 1 — classificar.</b> <i>Clicar:</i> no tópico correto. <span class="sig"><i>Vê:</i> acerto/erro com o porquê. <i>Significa:</i> revisar conectando os conceitos fixa o mapa mental da aula inteira.</span><button class="rv" onclick="rev(this)">🎲 revelar</button></li>
-    <li><b>Teste 2 — fechar a aula.</b> <i>Clicar:</i> 🗺️ mapa e 📝 cola rápida. <span class="sig"><i>Vê:</i> o fio condutor. <i>Significa:</i> hardware executa, camadas traduzem, partições organizam, VHDs virtualizam e RAID protege — o gerenciamento de discos é a soma disso.</span><button class="rv" onclick="rev(this)">🎲 revelar</button></li>
-  </ol></details>
-
-  <div class="instrucao">
-    <b>📋 INSTRUÇÕES PASSO A PASSO:</b><br>
-    <b>Passo 1:</b> Abaixo aparece uma <b>afirmação</b>.<br>
-    <b>Passo 2:</b> Clique no <b>tópico</b> correto (CPU, Camadas, Partições, VHD, RAID).<br>
-    <b>Passo 3:</b> Se acertar, avança. Se errar, tenta de novo.<br>
-    <b>Passo 4:</b> Ao final, clique em "🔄 Jogar de novo".<br><br>
-    <b>Dica:</b> pensa em "quem faz o quê" de cada conceito.
-  </div>
-  <div id="o6"></div>
-
-  <details class="info"><summary>🗺️ Mapa da aula (visão geral)</summary>
-    <p><b>CPU</b> (UC busca/comanda, ULA executa, clock ritma, MIPS mede) → <b>Camadas</b> (Aplicativos → Utilitários → SO → Hardware) → <b>Partições</b> (primária, estendida, ativa, boot, recuperação/EFI) → <b>VHDs</b> (fixo × dinâmico) e discos dinâmicos → <b>RAID</b> (0 velocidade, 1 espelho, 5 paridade).</p>
-  </details>
-  <details class="info"><summary>📝 Cola rápida (uma linha por termo)</summary><ul>
-    <li><b>ULA:</b> calcula e compara. <b>UC:</b> busca, decodifica, comanda.</li>
-    <li><b>Clock:</b> ritmo (Hz). <b>MIPS:</b> milhões de instruções por segundo.</li>
-    <li><b>Camadas:</b> Aplicativos, Utilitários, SO, Hardware.</li>
-    <li><b>Primária:</b> recebe o SO. <b>Estendida:</b> contêiner de lógicas.</li>
-    <li><b>Ativa:</b> sinaliza o boot. <b>Boot:</b> arquivos do sistema.</li>
-    <li><b>Recuperação/EFI:</b> reparo de fábrica; firmware UEFI.</li>
-    <li><b>VHD fixo:</b> reserva tudo. <b>Dinâmico:</b> cresce com os dados.</li>
-    <li><b>RAID 0:</b> velocidade sem proteção. <b>1:</b> espelho. <b>5:</b> paridade, tolera 1 disco.</li>
-  </ul></details>
-
-  <details class="quiz"><summary>🧠 Quiz</summary>
-    <div class="qq" id="u61"><p>1) No RAID 0, perder um disco significa…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! Sem redundância, perder 1 disco perde tudo — como perder um dos cadernos escritos pela metade.">perder todos os dados, pois não há redundância</button>
-      <button class="q" data-fb="❌ Sem redundância não há como sobreviver.">não perder nada</button>
-      <button class="q" data-fb="❌ RAID 0 não tem paridade.">perder apenas a paridade</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u62"><p>2) Com três discos de 100 GB em RAID 5, o espaço útil é…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! RAID 5 usa um disco "equivalente" para paridade: 3 menos 1 vezes 100 igual 200 GB.">200 GB</button>
-      <button class="q" data-fb="❌ 300 GB seria RAID 0, sem paridade.">300 GB</button>
-      <button class="q" data-fb="❌ 100 GB seria RAID 1 (espelho).">100 GB</button>
-      <p class="fb"></p></div>
-    <div class="qq" id="u63"><p>3) A partição que contém os arquivos de sistema do SO é chamada de…</p>
-      <button class="q" data-ok="1" data-fb="✅ Isso! A partição boot guarda os arquivos de sistema.">partição boot</button>
-      <button class="q" data-fb="❌ A ativa sinaliza onde começar, não guarda o SO.">partição ativa</button>
-      <button class="q" data-fb="❌ A EFI guarda firmware/gerenciador UEFI.">partição EFI</button>
-      <p class="fb"></p></div>
-  </details>
-  <details class="links"><summary>🔗 Aprofundar</summary>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/Disco_r%C3%ADgido">Disco rígido — Wikipédia</a>
-    <a target="_blank" href="https://pt.wikipedia.org/wiki/RAID">RAID — Wikipédia</a>
-  </details>
-</section>
+<div class="toast" id="toast" hidden></div>
 
 <script>
-// Trocar de aba NÃO reseta as demos (progresso mantido)
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-  document.querySelectorAll('.demo').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); document.getElementById(b.dataset.t).classList.add('active');
-});
-function aposta(){ document.body.classList.toggle('aposta');
-  document.getElementById('apBtn').textContent='🎲 Modo aposta: '+(document.body.classList.contains('aposta')?'ON':'OFF'); }
-function rev(b){ b.previousElementSibling.classList.add('shown'); b.classList.add('off'); }
-document.querySelectorAll('.qq').forEach(qq=>{
- const btns=[...qq.querySelectorAll('button.q')];
- const fb=qq.querySelector('.fb');
- for(let i=btns.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [btns[i],btns[j]]=[btns[j],btns[i]]; }
- btns.forEach(b=>qq.insertBefore(b,fb));
-});
-document.addEventListener('click',e=>{
-  const b=e.target.closest('.q'); if(!b) return;
-  const fb=b.closest('.qq').querySelector('.fb');
-  b.classList.add(b.dataset.ok=='1'?'ok':'bad');
-  fb.textContent=b.dataset.fb||'';
-});
+const AULA_DADOS = {
+  abas:[
+  {
+    id:"aba-1", rotulo:"O tique do chip",
+    titulo:"Clock: o metrônomo que marca o ritmo do processador",
+    missao:"Explicar o que é um tique de clock, converter frequência em período e dizer por que o chip precisa de um compasso.",
+    narrativa:"Dentro do computador existe um metrônomo: um sinal elétrico que pulsa bilhões de vezes por segundo. Cada pulso é um tique, e as partes do processador avançam um passo a cada tique. Clock não é velocidade de internet nem velocidade de disco: é o compasso interno que organiza o trabalho.",
+    mundoReal:[
+      "O Arduino Uno (placa de prototipagem muito usada em ensino) trabalha a 16 MHz, ou seja, 16 milhões de tiques por segundo; um processador Intel Core (linha de processadores da Intel para computadores pessoais) trabalha a alguns bilhões de tiques por segundo.",
+      "Na placa-mãe existe um cristal de quartzo, um componentezinho que vibra em frequência fixa quando recebe energia: é ele que fornece o pulso de referência para o resto do sistema."
+    ],
+    ferramentas:[
+      "Cristal oscilador de quartzo e o circuito multiplicador de frequência, o PLL (do inglês Phase-Locked Loop; em português, Malha de Travamento de Fase: eleva a frequência do cristal até a frequência de trabalho do chip).",
+      "Leitura da frequência atual pelo Gerenciador de Tarefas do Windows ou pelo comando lscpu do Linux (sistema livre usado em servidores)."
+    ],
+    dicionario:[
+      {termo:"Clock", def:"Sinal que marca o ritmo do chip; cada pulso é um tique."},
+      {termo:"Ciclo (tique)", def:"Um pulso completo do clock; a menor unidade de passo do processador."},
+      {termo:"Hertz (Hz)", def:"Unidade de frequência: um tique por segundo. kHz = mil, MHz = milhão, GHz = bilhão de tiques por segundo."},
+      {termo:"Período", def:"Duração de um tique. É o inverso da frequência."},
+      {termo:"Cristal de quartzo", def:"Componente que vibra em frequência fixa e serve de referência de tempo."},
+      {termo:"PLL (Phase-Locked Loop; Malha de Travamento de Fase)", def:"Circuito que multiplica a frequência de referência até a frequência de trabalho."},
+      {termo:"Overclock", def:"Rodar o chip acima da frequência especificada pelo fabricante, com risco de calor e instabilidade."},
+      {termo:"Nanossegundo (ns)", def:"Um bilhão de vezes menor que um segundo."}
+    ],
+    conceitos:[
+      {titulo:"Tique, frequência e período são a mesma coisa vista de três lados",
+       texto:"Período = 1 ÷ frequência. Em palavras: a duração de um tique é o inverso de quantos tiques cabem em um segundo. A 3 GHz, cada tique dura cerca de 0,333 ns; a 16 MHz, cada tique dura 62,5 ns. Frequência maior significa tique mais curto, e não tique maior.",
+       analogia:"💡 Metrônomo de estudo de música: marcar 120 batidas por minuto significa que cada batida dura meio segundo; marcar 240 significa batidas de um quarto de segundo.",
+       exemploReal:"O chip do Arduino Uno (placa de prototipagem) a 16 MHz tem tiques de 62,5 ns; um Intel Core (linha da Intel para computadores pessoais) a 3 GHz tem tiques cerca de 187 vezes mais curtos."},
+      {titulo:"Por que existe um compasso",
+       texto:"As partes do processador precisam combinar quando uma etapa termina e a próxima começa. Sem um ritmo comum, uma peça leria um valor antes de ele estar pronto. O clock é esse acordo de tempo: todo mundo avança junto, passo a passo.",
+       analogia:"💡 Remadores num barco: o tambor marca quando todos puxam o remo. Sem o tambor, cada um rema numa hora e o barco anda de lado.",
+       exemploReal:"O cristal de quartzo da placa-mãe fornece a referência, e o PLL (circuito multiplicador de frequência) eleva esse pulso até a frequência de trabalho do processador."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: ao dobrar a frequência, o tique fica mais longo ou mais curto?",
+      passos:[
+        {acao:"Mova o controle de frequência para 16 MHz e leia o período.", ve:"O período aparece em 62,5 ns, o ritmo do Arduino.", significa:"Frequência baixa significa tique longo."},
+        {acao:"Suba para 3000 MHz e compare o período.", ve:"O período cai para cerca de 0,333 ns.", significa:"Frequência e período andam em sentidos opostos."},
+        {acao:"Clique em Contar tiques em 1 milissegundo.", ve:"O contador cresce até o total de tiques daquele intervalo.", significa:"O número de passos disponíveis é enorme mesmo em um instante curto."}
+      ]
+    },
+    demo:{
+      tipo:"clock", titulo:"Metrônomo do processador",
+      config:{
+        referencias:[
+          {nome:"Arduino Uno (placa de prototipagem)", mhz:16},
+          {nome:"ESP32 (chip barato com rádio da Espressif)", mhz:240},
+          {nome:"Processador de computador pessoal", mhz:3000}
+        ],
+        observa:[
+          "Frequência e período andam em sentidos opostos: uma sobe, o outro desce.",
+          "O número de tiques por milissegundo é a frequência multiplicada por mil.",
+          "A comparação com placas reais dá escala ao tamanho de um tique."
+        ]
+      },
+      legenda:[
+        "MHz = milhões de tiques por segundo; GHz = bilhões de tiques por segundo (1 GHz = 1000 MHz).",
+        "Período (ns) = 1000 ÷ frequência (MHz). Em palavras: dividir mil pela frequência em MHz dá a duração do tique em nanossegundos.",
+        "ns = nanossegundo, um bilhão de vezes menor que um segundo; µs = microssegundo, um milhão de vezes menor.",
+        "Tiques em 1 ms = frequência (MHz) × 1000."
+      ]
+    },
+    termosQuiz:"Clock = sinal que marca o ritmo do chip · ciclo (tique) = um pulso completo · Hz, MHz e GHz = tiques por segundo (mil, milhão, bilhão) · período = duração de um tique, o inverso da frequência · ns = nanossegundo · PLL = circuito que multiplica a frequência de referência.",
+    quiz:[
+      {q:"Um processador trabalha a 2 GHz. Quanto dura cada tique?",
+       alts:[
+         {t:"Cerca de 0,5 nanossegundo", ok:true, fb:"Período = 1 ÷ frequência: 1 ÷ 2 bilhões de tiques por segundo = meio nanossegundo. Em palavras: dois bilhões de passos por segundo means cada passo dura meio bilionésimo."},
+         {t:"Cerca de 2 nanossegundos", ok:false, fb:"Isso seria a frequência de 500 MHz. Período e frequência são inversos: quanto mais tiques por segundo, menor cada tique."},
+         {t:"Cerca de 0,5 milissegundo", ok:false, fb:"Milissegundo é escala de dispositivo lento, não de tique de processador. A 2 GHz o tique é da ordem de nanossegundos."}
+       ]},
+      {q:"O que é um ciclo de clock?",
+       alts:[
+         {t:"Um pulso completo do sinal que marca o ritmo do chip", ok:true, fb:"É o passo mínimo do processador, como uma batida do metrônomo. Instruções podem levar um ou vários desses passos."},
+         {t:"Uma instrução inteira executada", ok:false, fb:"Uma instrução costuma consumir vários ciclos. Ciclo é o passo de tempo, não o trabalho completo."},
+         {t:"Uma volta completa do disco rígido", ok:false, fb:"Isso é rotação de disco, medida em rotações por minuto. Clock do processador é sinal elétrico, não movimento mecânico."}
+       ]},
+      {q:"Qual é a função do cristal de quartzo na placa-mãe?",
+       alts:[
+         {t:"Fornecer um pulso de referência estável para o sistema", ok:true, fb:"Ele vibra em frequência fixa; o circuito multiplicador eleva esse pulso até a frequência de trabalho do chip."},
+         {t:"Guardar a hora quando o computador está desligado", ok:false, fb:"Quem guarda a hora é o relógio de tempo real com bateria própria. O cristal fornece ritmo, não memória de hora."},
+         {t:"Refrigerar o processador durante o trabalho", ok:false, fb:"Não tem função térmica. É um componente de referência de tempo."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=clock+do+processador+frequ%C3%AAncia+per%C3%ADodo+ciclo"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=clock+do+processador+frequ%C3%AAncia+per%C3%ADodo+ciclo"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=clock+do+processador+frequ%C3%AAncia+per%C3%ADodo+ciclo+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Clock é a medida da velocidade da internet ou do disco.", verdade:false,
+      explicacao:"Mito. Clock é o compasso interno do chip, medido em tiques por segundo. Internet se mede em bits por segundo e disco em rotações por minuto ou em taxa de transferência. São ritmos diferentes, e é justamente essa diferença que a aula explora."}
+  },
 
-// Fábrica de jogos de classificação
-function makeGame(outId, opts, items, realEx){
- const g={i:0,s:0};
- g.draw=function(){
-  const out=document.getElementById(outId);
-  if(g.i>=items.length){
-   out.innerHTML='<b>🏁 Fim!</b> Você acertou '+g.s+' de '+items.length+'. <b>Exemplo real:</b> '+realEx+'<br><button id="rg_'+outId+'" style="margin-top:8px;font-size:1rem">🔄 Jogar de novo</button>';
-   document.getElementById('rg_'+outId).onclick=function(){g.i=0;g.s=0;g.draw();};
-   return;
+  {
+    id:"aba-2", rotulo:"Clock e desempenho",
+    titulo:"Clock e desempenho: por que mais GHz nem sempre é mais rápido",
+    missao:"Calcular o tempo de execução de um programa e mostrar um caso em que o chip de clock menor termina antes.",
+    narrativa:"O tique diz o compasso, não o trabalho feito. Um programa consome certo número de tiques, e esse número depende de quantas instruções ele tem e de quantos tiques cada instrução gasta. Dois chips com clocks diferentes podem terminar na ordem inversa da que a propaganda sugere.",
+    mundoReal:[
+      "O Apple M1 (chip que a Apple desenha para seus computadores) ficou conhecido por entregar bom desempenho com clock menor que o de concorrentes, porque faz mais trabalho por tique.",
+      "Notebooks finos e celulares reduzem o clock quando esquentam, o que se chama estrangulamento térmico (thermal throttling): o desempenho cai mesmo com a mesma ficha técnica no papel."
+    ],
+    ferramentas:[
+      "Turbo Boost (tecnologia da Intel que eleva o clock temporariamente enquanto a temperatura permite).",
+      "Medidores de frequência e temperatura, e testes que medem trabalho concluído por segundo, não GHz."
+    ],
+    dicionario:[
+      {termo:"IC (Instruction Count; Contagem de Instruções)", def:"Quantas instruções o programa executa do começo ao fim."},
+      {termo:"CPI (Cycles Per Instruction; Ciclos por Instrução)", def:"Quantos tiques cada instrução consome, em média."},
+      {termo:"IPC (Instructions Per Cycle; Instruções por Ciclo)", def:"O inverso do CPI: quanto trabalho sai por tique."},
+      {termo:"Tclk", def:"Duração de um tique, o período do clock."},
+      {termo:"Tempo de CPU", def:"Tempo que o processador leva para executar o programa."},
+      {termo:"Estrangulamento térmico (throttling)", def:"Redução do clock pelo próprio chip para não superaquecer."},
+      {termo:"Gargalo de memória", def:"Situação em que o processador fica esperando dado chegar da memória, e o clock não resolve."}
+    ],
+    conceitos:[
+      {titulo:"A equação do tempo",
+       texto:"Tempo de CPU = IC × CPI × Tclk. Em palavras: quantas instruções o programa tem, vezes quantos tiques cada instrução gasta, vezes quanto dura cada tique. Como o período é o inverso da frequência, dá para escrever também: tempo = (IC × CPI) ÷ frequência. Exemplo: 1 bilhão de instruções, CPI 2 e 2 GHz resultam em 1 segundo.",
+       analogia:"💡 Entrega de pacotes: tempo total = quantos pacotes × quantos passos por pacote × duração de cada passo.",
+       exemploReal:"É por essa conta que comparar apenas GHz engana: o Apple M1 (chip da Apple) compensa clock menor com menos tiques por instrução."},
+      {titulo:"Três alavancas, e o clock é só uma delas",
+       texto:"Dá para reduzir o número de instruções (algoritmo e compilador), reduzir os tiques por instrução (arquitetura) ou encurtar o tique (clock). A terceira tem limite físico: mais frequência gera mais calor e consumo, e o chip acaba reduzindo o ritmo sozinho. Além disso, se o programa espera memória, encurtar o tique quase não ajuda.",
+       analogia:"💡 Chegar mais cedo: levar menos pacotes, dar menos passos por pacote ou andar mais rápido. Só a última opção cansa e esquenta.",
+       exemploReal:"Em jogos e navegadores, o processador passa boa parte do tempo esperando dado da memória; aumentar o clock sem melhorar esse caminho rende pouco."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: um chip de 2 GHz que faz mais trabalho por tique pode terminar antes de um chip de 3 GHz?",
+      passos:[
+        {acao:"Deixe a configuração inicial e leia os dois tempos.", ve:"O chip de clock menor termina antes.", significa:"Tiques por instrução pesam tanto quanto frequência."},
+        {acao:"Aumente o CPI do chip mais rápido em clock e observe a virada.", ve:"A vantagem muda de lado sem mexer na frequência.", significa:"A equação tem três fatores, não um."},
+        {acao:"Mova o tamanho do programa e veja os dois tempos mudarem juntos.", ve:"A razão entre eles se mantém.", significa:"O programa escala; a comparação entre chips não."}
+      ]
+    },
+    demo:{
+      tipo:"cpu", titulo:"Dois chips, o mesmo programa",
+      config:{
+        observa:[
+          "O tempo depende de três fatores: tamanho do programa, tiques por instrução e frequência.",
+          "Mexer só na frequência pode não virar o resultado.",
+          "A razão entre os tempos mostra quem entrega mais trabalho por tique."
+        ]
+      },
+      legenda:[
+        "Tempo de CPU = IC × CPI × Tclk = (IC × CPI) ÷ frequência. Em palavras: instruções vezes tiques por instrução, dividido pelos tiques por segundo.",
+        "IC em milhões de instruções e frequência em MHz: tempo em segundos = (IC × CPI) ÷ frequência.",
+        "CPI 1 significa uma instrução por tique; CPI 2 significa duas tiques por instrução.",
+        "Valores desta demo são de exercício, para comparar ordens de grandeza."
+      ]
+    },
+    termosQuiz:"IC (contagem de instruções) = quantas instruções o programa executa · CPI (ciclos por instrução) = quantos tiques cada instrução gasta · IPC = instruções por tique, o inverso do CPI · Tclk = duração do tique · tempo de CPU = IC × CPI × Tclk · throttling = reduzir clock por calor.",
+    quiz:[
+      {q:"Um programa tem 2 bilhões de instruções, CPI 1 e roda a 2 GHz. Qual é o tempo de CPU?",
+       alts:[
+         {t:"1 segundo", ok:true, fb:"Tempo = (IC × CPI) ÷ frequência = (2 bilhões × 1) ÷ 2 bilhões por segundo = 1 segundo."},
+         {t:"2 segundos", ok:false, fb:"Isso sairia de CPI 2. Com uma instrução por tique, os 2 bilhões de instruções cabem em 1 segundo a 2 GHz."},
+         {t:"0,5 segundo", ok:false, fb:"Esse tempo exigiria 4 GHz ou CPI 0,5. Refaça a conta: instruções vezes tiques por instrução, dividido pela frequência."}
+       ]},
+      {q:"Um chip de 2 GHz com CPI 1 e outro de 3 GHz com CPI 2 rodam o mesmo programa. Quem termina antes?",
+       alts:[
+         {t:"O de 2 GHz, porque gasta menos tiques por instrução", ok:true, fb:"Tempo é instruções × CPI ÷ frequência. O de 2 GHz leva IC ÷ 2; o de 3 GHz leva IC × 2 ÷ 3, que é maior."},
+         {t:"O de 3 GHz, porque o clock é maior", ok:false, fb:"Clock maior encurta o tique, mas cada instrução desse chip gasta dois tiques. O produto é que decide."},
+         {t:"Empatam sempre", ok:false, fb:"Só empatariam se a razão entre CPI e frequência fosse igual, o que não é o caso aqui."}
+       ]},
+      {q:"O notebook esquenta e o desempenho cai, sem ninguém mudar configuração. O que aconteceu?",
+       alts:[
+         {t:"O chip reduziu o próprio clock para não superaquecer", ok:true, fb:"É o estrangulamento térmico: a frequência anunciada é um teto, não uma garantia permanente."},
+         {t:"O sistema operacional apagou instruções do programa", ok:false, fb:"O programa continua o mesmo. O que muda é a duração de cada tique, não a quantidade de trabalho."},
+         {t:"A memória ficou mais lenta por causa do calor", ok:false, fb:"Pode haver efeito secundário, mas o mecanismo principal é a redução de frequência pelo próprio processador."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=cpi+clock+tempo+de+cpu+desempenho+do+processador"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=cpi+clock+tempo+de+cpu+desempenho+do+processador"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=cpi+clock+tempo+de+cpu+desempenho+do+processador+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Dobrar o clock dobra o desempenho de qualquer programa.", verdade:false,
+      explicacao:"Mito. Se o programa passa boa parte do tempo esperando a memória, encurtar o tique não encurta essa espera. E o clock tem limite térmico: o chip reduz o ritmo sozinho quando esquenta, como acontece em notebooks finos e celulares."}
+  },
+
+  {
+    id:"aba-3", rotulo:"Ritmos de E/S",
+    titulo:"Cada dispositivo de entrada e saída tem seu próprio ritmo",
+    missao:"Comparar o ritmo do processador com o de um dispositivo e explicar por que a diferença exige mecanismos de espera.",
+    narrativa:"O processador não é o único com clock. Placas, sensores e cabos também têm ritmo, quase sempre muito mais lento. Uma linha de comunicação pode levar um tempão para enviar um único byte, e nesse intervalo o processador dá milhões de passos. É essa diferença de escala que obriga o sistema a usar reservas, avisos e sinais de espera.",
+    mundoReal:[
+      "Uma porta serial antiga a 9600 bits por segundo leva cerca de um milésimo de segundo para enviar cada byte; no mesmo intervalo, um processador de 3 GHz dá mais de três milhões de tiques.",
+      "Sensores ligados por I2C (barramento de dois fios usado em placas pequenas) trabalham tipicamente a 100 kHz ou 400 kHz, enquanto o chip que os lê roda a dezenas ou centenas de MHz."
+    ],
+    ferramentas:[
+      "Barramentos com fio de clock, como SPI e I2C, e ligações sem fio de clock, como a porta serial assíncrona.",
+      "Analisador lógico (aparelho que mostra os sinais elétricos ao longo do tempo) para ver clock e dados lado a lado."
+    ],
+    dicionario:[
+      {termo:"Taxa de transmissão (baud rate)", def:"Quantos símbolos por segundo passam na linha; em ligações simples, equivale a bits por segundo."},
+      {termo:"UART (Universal Asynchronous Receiver-Transmitter; Transmissor-Receptor Assíncrono Universal)", def:"Comunicação sem fio de clock: os dois lados combinam a velocidade antes."},
+      {termo:"I2C (Inter-Integrated Circuit; Circuito Interintegrado)", def:"Barramento de dois fios, sendo um deles o clock, usado para ligar sensores e memórias pequenas."},
+      {termo:"SPI (Serial Peripheral Interface; Interface Serial para Periféricos)", def:"Barramento com fio de clock dedicado, mais rápido que o I2C."},
+      {termo:"Bit de início e de parada", def:"Marcas que delimitam cada byte na comunicação sem fio de clock."},
+      {termo:"Domínio de clock", def:"Conjunto de peças que compartilham o mesmo ritmo."},
+      {termo:"Microssegundo (µs)", def:"Um milhão de vezes menor que um segundo."}
+    ],
+    conceitos:[
+      {titulo:"Com fio de compasso ou com combinado prévio",
+       texto:"No SPI e no I2C, quem manda envia também o clock: o outro lado lê o dado no instante certo, marcado pelo fio. Na porta serial assíncrona não existe fio de clock: os dois lados combinam a velocidade antes e usam marcas de início e parada para se alinhar byte a byte.",
+       analogia:"💡 Dois músicos: ou um segue o maestro (fio de clock), ou combinam antes vamos a cem batidas por minuto e cada um conta sozinho.",
+       exemploReal:"Placas como o ESP32 (chip barato com rádio da Espressif) leem sensores por I2C a 100 kHz enquanto o próprio chip roda a 240 MHz."},
+      {titulo:"A diferença de escala é o problema central",
+       texto:"A 9600 bits por segundo, um byte com marcas de início e parada ocupa cerca de 10 bits, ou seja, cerca de 1,042 ms. Em palavras: dez dividido por nove mil e seiscentos. Nesse intervalo, um processador de 3 GHz dá cerca de 3,1 milhões de tiques. Nenhum sistema razoável deixa o processador parado esperando cada byte.",
+       analogia:"💡 Ditado entre alguém que fala muito devagar e alguém que escreve muito rápido: sem combinado, ou se perde palavra ou se perde tempo.",
+       exemploReal:"É por isso que existem interrupções e reservas de dados no driver: o processador segue trabalhando e é avisado quando há um bloco pronto."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: enquanto uma porta serial envia um único byte, o processador dá dezenas ou milhões de tiques?",
+      passos:[
+        {acao:"Deixe a porta serial a 9600 e leia o tempo por byte e os tiques equivalentes.", ve:"O tempo é de cerca de 1 ms e os tiques passam de três milhões.", significa:"A diferença de escala é de milhões de vezes."},
+        {acao:"Troque para o barramento SPI a 10 MHz e compare.", ve:"O tempo por byte cai para menos de um microssegundo.", significa:"Nem todo dispositivo é lento; a diferença continua existindo."},
+        {acao:"Mude o clock do processador e observe que os tiques crescem na mesma proporção.", ve:"O tempo do dispositivo não muda.", significa:"Acelerar o processador não acelera o cabo."}
+      ]
+    },
+    demo:{
+      tipo:"ritmos", titulo:"Quanto o processador anda enquanto o cabo envia um byte",
+      config:{
+        meios:[
+          {id:"u9600", nome:"Porta serial a 9600 bits/s", taxa:9600, bits:10},
+          {id:"u115200", nome:"Porta serial a 115200 bits/s", taxa:115200, bits:10},
+          {id:"i2c", nome:"I2C a 100 kHz", taxa:100000, bits:8},
+          {id:"spi", nome:"SPI a 10 MHz", taxa:10000000, bits:8}
+        ],
+        observa:[
+          "O tempo por byte depende só do dispositivo; os tiques do processador é que mudam com o clock dele.",
+          "A porta serial usa bits extras de início e parada; os barramentos com clock, não.",
+          "Mesmo o barramento rápido deixa o processador esperando milhares de tiques por byte."
+        ]
+      },
+      legenda:[
+        "Tempo por byte = bits por byte ÷ taxa em bits por segundo. Em palavras: quantos bits dividido pela velocidade do cabo.",
+        "Porta serial assíncrona: 8 bits de dado mais início e parada, cerca de 10 bits por byte.",
+        "Tiques do processador no intervalo = frequência (Hz) × tempo por byte (s).",
+        "ms = milésimo de segundo; µs = microssegundo; ns = nanossegundo."
+      ]
+    },
+    termosQuiz:"Taxa de transmissão (baud rate) = símbolos por segundo na linha · UART = comunicação sem fio de clock, com velocidade combinada · I2C e SPI = barramentos com fio de clock · bit de início e parada = marcas que delimitam o byte · domínio de clock = peças que compartilham o mesmo ritmo.",
+    quiz:[
+      {q:"Qual ligação leva o clock junto com o dado, em um fio dedicado?",
+       alts:[
+         {t:"SPI, o barramento com fio de clock dedicado", ok:true, fb:"Quem manda envia o compasso, e o outro lado lê no instante certo. É seguir o maestro em vez de contar sozinho."},
+         {t:"A porta serial assíncrona (UART)", ok:false, fb:"Ela não tem fio de clock: os lados combinam a velocidade antes e usam marcas de início e parada."},
+         {t:"Nenhuma: todo dado carrega seu próprio tempo", ok:false, fb:"Sem referência comum, o receptor não sabe quando ler. Ou vai o clock junto, ou existe combinado prévio."}
+       ]},
+      {q:"Como a porta serial assíncrona consegue se alinhar sem fio de clock?",
+       alts:[
+         {t:"Combinando a velocidade antes e usando marcas de início e parada", ok:true, fb:"Cada lado conta o tempo sozinho a partir da marca de início. Se as velocidades não baterem, os bytes saem errados."},
+         {t:"Medindo a temperatura do cabo", ok:false, fb:"Temperatura não tem relação com alinhamento de bits. O acordo é de velocidade e de marcas no fluxo."},
+         {t:"Enviando o clock dentro do próprio dado, bit a bit", ok:false, fb:"Existem esquemas que embutem timing no sinal, mas a porta serial assíncrona clássica usa combinado prévio e marcas de início e parada."}
+       ]},
+      {q:"A 9600 bits por segundo, quanto tempo leva mais ou menos um byte com marcas de início e parada?",
+       alts:[
+         {t:"Cerca de 1 milissegundo", ok:true, fb:"São cerca de 10 bits: 10 ÷ 9600 ≈ 0,001042 s. Nesse intervalo, um processador de 3 GHz dá mais de três milhões de tiques."},
+         {t:"Cerca de 1 microssegundo", ok:false, fb:"Essa seria a escala de um barramento de dezenas de MHz. A 9600 bits por segundo, cada bit já leva mais de cem microssegundos."},
+         {t:"Cerca de 1 segundo", ok:false, fb:"Um segundo comportaria quase mil bytes nesse ritmo. O byte leva cerca de um milésimo de segundo."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=clock+de+barramento+i2c+spi+uart+taxa+de+transmiss%C3%A3o"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=clock+de+barramento+i2c+spi+uart+taxa+de+transmiss%C3%A3o"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=clock+de+barramento+i2c+spi+uart+taxa+de+transmiss%C3%A3o+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Todos os componentes do computador trabalham no mesmo clock do processador.", verdade:false,
+      explicacao:"Mito. Cada peça ou barramento tem seu domínio de clock. Um sensor por I2C a 100 kHz e um processador a 3 GHz estão em ritmos que diferem por dezenas de milhares de vezes — e é essa diferença que exige buffers, avisos e sinais de espera."}
+  },
+
+  {
+    id:"aba-4", rotulo:"Sincronização",
+    titulo:"Sincronização: peças rápidas e lentas conversando sem perder dados",
+    missao:"Explicar os três mecanismos que resolvem a diferença de ritmo e mostrar quando o buffer não basta.",
+    narrativa:"Quando duas peças têm ritmos diferentes, alguém precisa ceder. Três mecanismos resolvem: um sinal de pronto antes de enviar, uma reserva para segurar o que chega e um combinado de velocidade. Sem nenhum deles, o dado chega e não encontra ninguém para receber — e se perde em silêncio, sem mensagem de erro.",
+    mundoReal:[
+      "Em ligações seriais sem controle de fluxo é comum perder caracteres quando o receptor não dá conta; por isso existem sinais de pedido de espera, como RTS e CTS (do inglês Request to Send e Clear to Send; em português, Pedido para Enviar e Liberado para Enviar).",
+      "No barramento I2C, o dispositivo lento pode segurar o fio de clock para pedir mais tempo, o que se chama alongamento de clock (clock stretching): quem manda espera em vez de perder o dado."
+    ],
+    ferramentas:[
+      "Controle de fluxo por hardware, com sinais dedicados, e por software, com marcas combinadas no meio dos dados.",
+      "Reserva circular no driver e aviso por lote, que evita interromper o processador a cada byte."
+    ],
+    dicionario:[
+      {termo:"Handshake (aperto de mão)", def:"Troca de sinais de pronto entre as duas partes antes de enviar o dado."},
+      {termo:"Controle de fluxo", def:"Mecanismo pelo qual quem recebe pede que quem envia espere."},
+      {termo:"Buffer (reserva)", def:"Espaço de memória que guarda o que chega até ser consumido."},
+      {termo:"Buffer circular", def:"Reserva que reaproveita o espaço em círculo, com ponteiros de escrita e leitura."},
+      {termo:"Alongamento de clock (clock stretching)", def:"O dispositivo lento segura o fio de clock para ganhar tempo."},
+      {termo:"Perda silenciosa", def:"Dado descartado sem gerar erro visível para o programa."},
+      {termo:"Rajada", def:"Chegada concentrada de dados em um intervalo curto."}
+    ],
+    conceitos:[
+      {titulo:"Três jeitos de ceder",
+       texto:"O sinal de pronto faz quem envia esperar até quem recebe estar disponível. A reserva guarda o que chegou enquanto o consumidor termina o que estava fazendo. O combinado de velocidade faz os dois lados andarem no mesmo passo desde o início. Sistemas reais usam os três juntos.",
+       analogia:"💡 Salão e cozinha: o garçom avisa quando pode levar (sinal de pronto), a bandeja segura os pratos (reserva) e a equipe combina o ritmo de saída dos pedidos.",
+       exemploReal:"Ligações seriais com controle de fluxo por hardware usam dois sinais dedicados justamente para pedir espera; o I2C resolve o mesmo problema segurando o clock."},
+      {titulo:"Reserva amortece rajada, não corrige diferença permanente",
+       texto:"Se a chegada média for maior que a capacidade de consumo, a reserva enche e transborda, por maior que seja. Aumentar o buffer só adia a perda. Para diferença permanente, é preciso controle de fluxo ou reduzir a taxa de envio.",
+       analogia:"💡 Balde sob a torneira: aguenta um pico, mas se a torneira é mais forte que o ralo, uma hora transborda — um balde maior só demora mais.",
+       exemploReal:"Programas que leem porta serial sem controle de fluxo perdem caracteres em transferências longas, mesmo com buffers grandes, porque a diferença de ritmo é permanente."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: sem sinal de espera e sem reserva, o que acontece com os bytes que chegam enquanto o dispositivo está ocupado?",
+      passos:[
+        {acao:"Deixe tudo desligado e clique em Enviar 4 bytes.", ve:"Dois bytes se perdem enquanto o receptor está ocupado.", significa:"Perda silenciosa: nenhum erro aparece para o programa."},
+        {acao:"Ligue o sinal de pronto e envie de novo.", ve:"Quem envia espera e nenhum byte se perde.", significa:"Controle de fluxo resolve a diferença de ritmo."},
+        {acao:"Desligue o sinal de pronto, ligue a reserva e envie outra vez.", ve:"Os bytes ficam guardados e são entregues depois.", significa:"A reserva amortece a rajada; se ela fosse contínua, transbordaria."}
+      ]
+    },
+    demo:{
+      tipo:"sync", titulo:"Quatro bytes atravessando um receptor ocupado",
+      config:{
+        bytes:4, ocupados:[2,3], capacidade:2,
+        exemplo:"Caso real: ligações seriais sem controle de fluxo perdem caracteres em transferências longas; o I2C evita isso permitindo que o dispositivo lento segure o fio de clock.",
+        observa:[
+          "Os bytes 2 e 3 chegam justamente quando o receptor está ocupado.",
+          "Sinal de pronto faz o transmissor esperar; reserva guarda e entrega depois.",
+          "A reserva desta demo é pequena de propósito: rajadas maiores transbordariam."
+        ]
+      },
+      legenda:[
+        "Handshake = sinal de pronto antes de enviar · buffer = reserva que guarda o que chegou.",
+        "Capacidade da reserva neste modelo: 2 bytes.",
+        "Perda silenciosa = byte descartado sem erro visível.",
+        "Alongamento de clock = o dispositivo lento segura o clock para pedir tempo (mecanismo do I2C)."
+      ]
+    },
+    termosQuiz:"Handshake = sinais de pronto antes de enviar · controle de fluxo = quem recebe pede espera · buffer (reserva) = memória que guarda o que chega · rajada = chegada concentrada em pouco tempo · perda silenciosa = descarte sem erro visível · alongamento de clock = dispositivo lento segura o clock.",
+    quiz:[
+      {q:"O receptor está ocupado e não existe sinal de pronto nem reserva. O que acontece com o byte que chega?",
+       alts:[
+         {t:"É descartado em silêncio, sem erro visível", ok:true, fb:"Não há onde guardar nem como pedir espera. O programa só percebe depois, quando o conteúdo chega incompleto."},
+         {t:"O transmissor espera automaticamente", ok:false, fb:"Esperar exige um mecanismo: sinal de pronto ou fio de clock que possa ser segurado. Sem isso, ele envia e segue."},
+         {t:"O sistema operacional guarda o byte no disco", ok:false, fb:"Não existe esse resgate automático. Sem reserva configurada, o dado se perde no caminho."}
+       ]},
+      {q:"Aumentar muito o tamanho da reserva resolve uma chegada continuamente mais rápida que o consumo?",
+       alts:[
+         {t:"Não: só adia o transbordamento", ok:true, fb:"Balde maior sob torneira mais forte que o ralo apenas demora mais a transbordar. Diferença permanente pede controle de fluxo."},
+         {t:"Sim, basta a reserva ser grande o bastante", ok:false, fb:"Qualquer reserva finita enche se a média de chegada supera a de consumo. O problema é de taxa, não de espaço."},
+         {t:"Sim, porque a reserva acelera o consumidor", ok:false, fb:"A reserva não muda a velocidade de quem consome; ela apenas guarda temporariamente."}
+       ]},
+      {q:"No barramento I2C, o dispositivo lento segura o fio de clock. Qual é o efeito?",
+       alts:[
+         {t:"Quem manda espera, e o dado não se perde", ok:true, fb:"É o alongamento de clock: o próprio compasso é freado pelo lado lento, funcionando como pedido de espera embutido."},
+         {t:"O barramento é desligado e a transmissão reinicia", ok:false, fb:"Não há reinício: a transferência continua de onde parou, apenas mais devagar."},
+         {t:"O dado é enviado mesmo assim e corrigido depois", ok:false, fb:"Não existe correção posterior nesse mecanismo. A ideia é justamente esperar antes de continuar."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=controle+de+fluxo+handshake+buffer+sincroniza%C3%A7%C3%A3o+de+hardware"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=controle+de+fluxo+handshake+buffer+sincroniza%C3%A7%C3%A3o+de+hardware"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=controle+de+fluxo+handshake+buffer+sincroniza%C3%A7%C3%A3o+de+hardware+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Colocar um buffer bem grande resolve qualquer diferença de velocidade entre duas peças.", verdade:false,
+      explicacao:"Mito. O buffer amortece rajadas, mas se a chegada média superar o consumo ele enche e transborda. Para diferença permanente é preciso controle de fluxo, como os sinais de pedido de espera das ligações seriais ou o alongamento de clock do I2C."}
+  },
+
+  {
+    id:"aba-5", rotulo:"O relógio do SO",
+    titulo:"O relógio do sistema: tique, fatia de tempo e hora certa",
+    missao:"Explicar como o sistema usa o relógio de hardware para revezar o processador e por que medir intervalo não é o mesmo que saber a hora.",
+    narrativa:"O sistema operacional usa um relógio de hardware para acordar de tempos em tempos. Cada aviso desse relógio é uma chance de decidir quem usa o processador. Além dele, existe um relógio que continua contando com a máquina desligada, para o computador saber que horas são ao ligar.",
+    mundoReal:[
+      "Na placa-mãe há um relógio de tempo real (RTC, do inglês Real-Time Clock; em português, Relógio de Tempo Real) alimentado por uma bateria tipo moeda: é por isso que um computador desligado da tomada por dias ainda acerta a hora ao ligar.",
+      "Máquinas em rede acertam a hora por NTP (Network Time Protocol; Protocolo de Hora em Rede), consultando servidores de referência; sem isso, os horários nos registros de duas máquinas diferentes não podem ser comparados."
+    ],
+    ferramentas:[
+      "Temporizador programável do hardware, que gera o aviso periódico ao processador.",
+      "Serviço de acerto de hora por NTP e leitura do relógio de tempo real da placa na inicialização."
+    ],
+    dicionario:[
+      {termo:"Interrupção de relógio", def:"Aviso periódico que o temporizador de hardware manda ao processador."},
+      {termo:"Tique do sistema", def:"Intervalo entre dois avisos do relógio do sistema operacional."},
+      {termo:"Quantum (fatia de tempo)", def:"Tempo que uma tarefa recebe antes de dar vez a outra."},
+      {termo:"Troca de contexto", def:"Guardar o estado de uma tarefa e carregar o de outra; tem custo de tempo."},
+      {termo:"RTC (Real-Time Clock; Relógio de Tempo Real)", def:"Relógio com bateria própria que continua contando com a máquina desligada."},
+      {termo:"NTP (Network Time Protocol; Protocolo de Hora em Rede)", def:"Serviço que acerta a hora consultando referências na rede."},
+      {termo:"Relógio monotônico", def:"Contador que só anda para frente, usado para medir intervalos."},
+      {termo:"TSC (Time Stamp Counter; Contador de Marca de Tempo)", def:"Contador interno do processador, usado para medir intervalos muito curtos."}
+    ],
+    conceitos:[
+      {titulo:"Tique curto demais custa; longo demais deixa tudo grosseiro",
+       texto:"Cada aviso do relógio faz o sistema parar o que está fazendo e executar código de controle. Muitos avisos por segundo melhoram a granularidade do revezamento, mas comem tempo útil; poucos avisos economizam, e deixam a resposta a eventos mais lenta. Sistemas modernos chegam a desligar o tique periódico quando há pouco trabalho.",
+       analogia:"💡 Reunião de checagem a cada minuto versus a cada hora: a primeira mantém todos alinhados e impede o trabalho; a segunda deixa problema crescer.",
+       exemploReal:"O Linux (sistema livre usado em servidores) tem modo sem tique fixo, que evita acordar o processador sem necessidade, economizando energia em máquinas ociosas."},
+      {titulo:"Dois relógios para duas perguntas diferentes",
+       texto:"Que horas são e quanto tempo passou são perguntas distintas. A hora do dia pode saltar quando o serviço de acerto corrige o relógio, ou quando o usuário muda o fuso. Para medir intervalo, usa-se um contador que só anda para frente. Usar hora do dia como cronômetro produz medidas erradas, inclusive negativas.",
+       analogia:"💡 Cronômetro de corrida versus relógio de parede: se alguém acerta o relógio de parede no meio da prova, o cronômetro não muda.",
+       exemploReal:"Registros de auditoria precisam de hora sincronizada por NTP para comparar máquinas; já medir desempenho de um trecho de código usa contador monotônico, como o TSC do processador."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: aumentar muito o número de tiques por segundo deixa o sistema mais responsivo sem custo nenhum?",
+      passos:[
+        {acao:"Leia a situação do servidor de cálculo e escolha um ajuste.", ve:"A errada fica vermelha com explicação; as outras continuam liberadas.", significa:"Cada contexto pede um equilíbrio diferente entre custo e resposta."},
+        {acao:"Avance para a situação do computador interativo.", ve:"O quadro verde mostra por que a resposta rápida importa ali.", significa:"O mesmo ajuste que serve ao servidor atrapalha o uso interativo."},
+        {acao:"Resolva a situação da medição de tempo e leia o resumo.", ve:"A diferença entre hora do dia e intervalo aparece no fim.", significa:"São dois relógios para duas perguntas."}
+      ]
+    },
+    demo:{
+      tipo:"cenario", titulo:"Qual ajuste de relógio para cada situação?",
+      config:{
+        rodadas:[
+          {situacao:"Um servidor roda um cálculo longo, sem interação com usuário, e a equipe quer aproveitar ao máximo o processador.",
+           pergunta:"Qual ajuste faz mais sentido?",
+           opcoes:[
+             {t:"Tiques mais espaçados e fatias de tempo longas, reduzindo trocas de contexto", ok:true, fb:"Menos interrupções de controle significa mais tempo útil para o cálculo. Não há usuário esperando resposta imediata."},
+             {t:"Tiques muito frequentes e fatias bem curtas", ok:false, fb:"Isso aumenta o número de trocas de contexto e come tempo útil, sem benefício para um cálculo que ninguém está esperando interativamente."},
+             {t:"Desligar o relógio de tempo real da placa", ok:false, fb:"O relógio de tempo real guarda a hora com a máquina desligada; desligá-lo não melhora desempenho e ainda bagunça os horários dos registros."}
+           ]},
+          {situacao:"Um computador de uso interativo, com várias janelas abertas, precisa responder rápido ao clique e à digitação.",
+           pergunta:"Qual ajuste faz mais sentido?",
+           opcoes:[
+             {t:"Fatias de tempo curtas o bastante para alternar rápido entre tarefas", ok:true, fb:"A resposta percebida depende de cada tarefa receber a vez em intervalos curtos. É a reunião de checagem frequente, que aqui vale o custo."},
+             {t:"Fatias longas, para cada programa terminar sem interrupção", ok:false, fb:"Com fatias longas, uma tarefa pesada segura o processador e a interface parece travada para quem está clicando."},
+             {t:"Aumentar o clock do processador em vez de ajustar o revezamento", ok:false, fb:"Mais clock não muda a política de revezamento: a tarefa pesada continuaria segurando o processador pelo mesmo tempo de fatia."}
+           ]},
+          {situacao:"Um programa precisa medir quanto tempo um trecho de código levou, e o serviço de acerto de hora pode corrigir o relógio no meio da execução.",
+           pergunta:"Qual relógio usar para essa medida?",
+           opcoes:[
+             {t:"Um contador monotônico, que só anda para frente", ok:true, fb:"Ele não é afetado por acertos de hora nem por mudança de fuso. É o cronômetro da corrida, independente do relógio de parede."},
+             {t:"A hora do dia, subtraindo o horário final do inicial", ok:false, fb:"Se o acerto de hora acontecer no meio, a diferença pode sair errada ou até negativa. Hora do dia responde que horas são, não quanto tempo passou."},
+             {t:"O relógio de tempo real da placa, lido duas vezes", ok:false, fb:"Ele também representa hora do dia e pode ser ajustado. Para intervalo, o caminho é o contador monotônico."}
+           ]}
+        ],
+        resumo:"Regra de bolso: o tique e a fatia de tempo equilibram custo de controle e velocidade de resposta — servidor de cálculo prefere menos interrupções, uso interativo prefere alternância rápida. E há dois relógios: hora do dia, ajustada por NTP e mantida pelo relógio com bateria, e contador monotônico, para medir intervalos."
+      }
+    },
+    termosQuiz:"Interrupção de relógio = aviso periódico do temporizador · tique do sistema = intervalo entre avisos · quantum (fatia de tempo) = tempo antes de dar vez a outra tarefa · troca de contexto = guardar e carregar estado de tarefas · RTC = relógio com bateria própria · NTP = acerto de hora pela rede · relógio monotônico = contador que só anda para frente.",
+    quiz:[
+      {q:"Para que o sistema operacional usa a interrupção periódica do relógio?",
+       alts:[
+         {t:"Para retomar o controle e decidir quem usa o processador", ok:true, fb:"Sem esse aviso, uma tarefa poderia segurar o processador indefinidamente. É a reunião de checagem que permite o revezamento."},
+         {t:"Para aumentar o clock do processador quando necessário", ok:false, fb:"O relógio do sistema não altera a frequência do chip. Ele gera avisos de tempo para o software de controle."},
+         {t:"Para sincronizar o clock do disco com o da memória", ok:false, fb:"Cada domínio de clock tem sua própria referência. O tique do sistema é um mecanismo de software, não de sincronização elétrica."}
+       ]},
+      {q:"Por que o computador acerta a hora mesmo depois de dias fora da tomada?",
+       alts:[
+         {t:"Porque o relógio de tempo real tem bateria própria na placa", ok:true, fb:"A bateria tipo moeda mantém esse relógio contando. Na inicialização, o sistema lê esse valor e depois refina por NTP."},
+         {t:"Porque o processador continua rodando em baixa velocidade", ok:false, fb:"O processador está desligado. Quem continua é um circuito de relógio de baixíssimo consumo, alimentado pela bateria."},
+         {t:"Porque a hora fica gravada no disco a cada segundo", ok:false, fb:"Gravar em disco não faz o tempo andar durante o desligamento. É preciso um contador alimentado, que é o relógio com bateria."}
+       ]},
+      {q:"Você precisa medir quanto tempo um trecho de código levou. Qual fonte de tempo usar?",
+       alts:[
+         {t:"Um contador monotônico, que só anda para frente", ok:true, fb:"Acertos de hora e mudanças de fuso não o afetam. É o cronômetro, não o relógio de parede."},
+         {t:"A hora do dia, porque é mais fácil de ler", ok:false, fb:"Se o serviço de acerto corrigir o relógio no meio, a subtração sai errada ou negativa. Facilidade não compensa medida inválida."},
+         {t:"O número de tiques do sistema multiplicado pelo período", ok:false, fb:"Serve como aproximação grosseira, mas o tique pode ser desligado em modos de economia e a granularidade é baixa para trechos curtos."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=interrup%C3%A7%C3%A3o+de+rel%C3%B3gio+quantum+escalonador+rtc+ntp"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=interrup%C3%A7%C3%A3o+de+rel%C3%B3gio+quantum+escalonador+rtc+ntp"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=interrup%C3%A7%C3%A3o+de+rel%C3%B3gio+quantum+escalonador+rtc+ntp+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"A hora do computador vem apenas do processador.", verdade:false,
+      explicacao:"Mito. O processador fornece ritmo e contadores de intervalo, mas a hora do dia vem do relógio de tempo real com bateria própria e é refinada por NTP (serviço de acerto de hora pela rede). Por isso a máquina acerta a hora mesmo depois de dias desligada."}
   }
-  const it=items[g.i];
-  out.innerHTML='<b>Situação '+(g.i+1)+' de '+items.length+':</b> "'+it.t+'"<br>'+
-   opts.map(o=>'<button class="bar" data-o="'+o+'">'+o+'</button>').join(' ');
-  out.querySelectorAll('button').forEach(btn=>{ btn.onclick=function(){ g.pick(btn.getAttribute('data-o')); }; });
- };
- g.pick=function(v){
-  const it=items[g.i];
-  if(v===it.ok){
-   g.s++;
-   document.getElementById(outId).innerHTML=it.fb+'<br><button id="nx_'+outId+'" style="margin-top:6px">próxima ▶</button>';
-   document.getElementById('nx_'+outId).onclick=function(){g.i++;g.draw();};
-  } else {
-   document.getElementById(outId).innerHTML='❌ Tente de novo. <b>Dica:</b> '+it.hint+'<br><b>Situação '+(g.i+1)+' de '+items.length+':</b> "'+it.t+'"<br>'+
-    opts.map(o=>'<button class="bar" data-o="'+o+'">'+o+'</button>').join(' ');
-   document.getElementById(outId).querySelectorAll('button').forEach(btn=>{ btn.onclick=function(){ g.pick(btn.getAttribute('data-o')); }; });
+  ],
+  revisao:{
+    mapa:[
+      "1. O tique do chip — clock é o compasso; período é o inverso da frequência (a conta está na cola rápida).",
+      "2. Clock e desempenho — o tempo depende de instruções, tiques por instrução e duração do tique (na cola rápida).",
+      "3. Ritmos de E/S — cada dispositivo tem seu próprio compasso, com fio de clock ou combinado prévio.",
+      "4. Sincronização — sinal de pronto, reserva e combinado de velocidade; reserva amortece rajada, não diferença permanente.",
+      "5. O relógio do SO — tique e fatia de tempo para revezar; hora do dia e intervalo são perguntas diferentes (na cola rápida).",
+      "Fio condutor: o computador é um conjunto de ritmos diferentes; clock organiza o passo interno e a sincronização costura os passos entre peças."
+    ],
+    cola:[
+      {termo:"Clock", linha:"Sinal que marca o ritmo do chip; cada pulso é um tique."},
+      {termo:"Ciclo (tique)", linha:"Um pulso completo do clock; o passo mínimo do processador."},
+      {termo:"Hz, MHz, GHz", linha:"Tiques por segundo: um, um milhão, um bilhão."},
+      {termo:"Período", linha:"Duração de um tique; é 1 ÷ frequência."},
+      {termo:"Conta do período", linha:"Período em ns = 1000 ÷ frequência em MHz."},
+      {termo:"ns, µs, ms", linha:"Bilionésimo, milionésimo e milésimo de segundo."},
+      {termo:"Cristal de quartzo", linha:"Componente que vibra em frequência fixa e dá a referência."},
+      {termo:"PLL", linha:"Circuito que multiplica a frequência de referência."},
+      {termo:"Overclock", linha:"Rodar acima da frequência especificada, com risco de calor."},
+      {termo:"IC (contagem de instruções)", linha:"Quantas instruções o programa executa."},
+      {termo:"CPI (ciclos por instrução)", linha:"Quantos tiques cada instrução gasta em média."},
+      {termo:"IPC", linha:"Instruções por tique; o inverso do CPI."},
+      {termo:"Equação do tempo", linha:"Tempo = IC × CPI × período = (IC × CPI) ÷ frequência."},
+      {termo:"Estrangulamento térmico", linha:"O chip reduz o próprio clock para não superaquecer."},
+      {termo:"Gargalo de memória", linha:"Processador esperando dado; clock maior não resolve."},
+      {termo:"Taxa de transmissão", linha:"Símbolos por segundo na linha; em links simples, bits por segundo."},
+      {termo:"UART", linha:"Ligação sem fio de clock, com velocidade combinada antes."},
+      {termo:"I2C e SPI", linha:"Barramentos que levam o clock junto com o dado."},
+      {termo:"Bit de início e parada", linha:"Marcas que delimitam o byte na ligação sem clock."},
+      {termo:"Domínio de clock", linha:"Peças que compartilham o mesmo ritmo."},
+      {termo:"Handshake", linha:"Sinais de pronto trocados antes de enviar."},
+      {termo:"Controle de fluxo", linha:"Quem recebe pede que quem envia espere."},
+      {termo:"Buffer (reserva)", linha:"Memória que guarda o que chega até ser consumido."},
+      {termo:"Alongamento de clock", linha:"Dispositivo lento segura o clock para pedir tempo."},
+      {termo:"Perda silenciosa", linha:"Dado descartado sem erro visível."},
+      {termo:"Interrupção de relógio", linha:"Aviso periódico do temporizador ao processador."},
+      {termo:"Tique do sistema", linha:"Intervalo entre dois avisos do relógio do sistema."},
+      {termo:"Quantum (fatia de tempo)", linha:"Tempo antes de dar vez a outra tarefa."},
+      {termo:"Troca de contexto", linha:"Guardar e carregar estado de tarefas; tem custo."},
+      {termo:"RTC", linha:"Relógio com bateria própria, que conta com a máquina desligada."},
+      {termo:"NTP", linha:"Serviço que acerta a hora pela rede."},
+      {termo:"Relógio monotônico", linha:"Contador que só anda para frente, para medir intervalos."}
+    ],
+    desafio:"🐉 CHEFÃO — Uma equipe vai ligar um sensor lento a um computador rápido e precisa explicar as escolhas. O cenário: um sensor é lido por I2C (barramento de dois fios com clock) a 100 kHz; o processador é um Intel Core (linha da Intel para computadores pessoais) a 3 GHz; existe também uma porta serial antiga a 9600 bits por segundo para um equipamento legado; e o programa precisa registrar quanto tempo cada leitura levou. Entregue uma frase por item: (1) quanto dura um tique desse processador e qual a conta usada (na cola rápida); (2) por que um chip de clock menor pode terminar o mesmo programa antes (a equação está na cola rápida); (3) quanto tempo leva um byte na porta serial e quantos tiques o processador dá nesse intervalo (na cola rápida); (4) qual mecanismo evita perda quando o equipamento legado não dá conta, e por que aumentar a reserva não resolve diferença permanente (na cola rápida); (5) como o I2C permite que o dispositivo lento peça mais tempo (na cola rápida); (6) qual relógio usar para medir o intervalo da leitura e qual usar para carimbar o registro com a hora do dia (na cola rápida). Cite um caso real análogo em cada item: o Arduino Uno (placa de prototipagem a 16 MHz), o ESP32 (chip barato com rádio da Espressif), o Apple M1 (chip que a Apple desenha para seus computadores) ou os sinais de pedido de espera das ligações seriais."
   }
- };
- return g;
+};
+
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+var num=function(n){return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3});};
+var ABAS=AULA_DADOS.abas;
+var IDS=ABAS.map(function(a){return a.id;}).concat(['revisao']);
+var acertos={},selos=[],xpTotal=0,toastT=null;
+ABAS.forEach(function(a){acertos[a.id]=[false,false,false];});
+var TOTAL=ABAS.length*3;
+
+function embaralhar(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;if(toastT){clearTimeout(toastT);}toastT=setTimeout(function(){t.hidden=true;},1900);}
+function xp(n){xpTotal+=n;$('xp').textContent=num(xpTotal);toast('+'+n+' XP');}
+
+/* ---------- RENDER ---------- */
+function painelAba(aba,i){
+  var cfg=aba.demo,passos=aba.roteiroDemo.passos,h='';
+  h+='<section class="painel" id="'+aba.id+'" role="tabpanel" aria-labelledby="tab-'+aba.id+'" tabindex="0" hidden>';
+  h+='<h2>'+(i+1)+'. '+esc(aba.titulo)+'</h2>';
+  h+='<div class="missao"><strong>🎯 Missão:</strong> '+esc(aba.missao)+'</div>';
+  h+='<p>'+esc(aba.narrativa)+'</p>';
+  h+='<div class="dupla"><div class="cartao real"><h3>🌍 No mundo real</h3><ul>'+aba.mundoReal.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+  h+='<div class="cartao ferr"><h3>🧰 Ferramentas usadas no mercado</h3><ul>'+aba.ferramentas.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div></div>';
+  h+='<section class="demo"><h3>🧪 Demo: '+esc(cfg.titulo)+'</h3>';
+  h+='<div class="prever">🔮 '+esc(aba.roteiroDemo.passo0)+'</div>';
+  h+='<div class="instrucoes"><h4>📋 INSTRUÇÕES PASSO A PASSO</h4><ol>'+passos.map(function(p){return '<li>'+esc(p.acao)+'</li>';}).join('')+'</ol></div>';
+  if(cfg.legenda){h+='<div class="legenda"><strong>🔑 Legenda:</strong><ul>'+cfg.legenda.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';}
+  h+='<div class="palco" id="palco-'+aba.id+'"></div>';
+  h+='<div><button class="btn" type="button" id="reset-'+aba.id+'">🔄 Reiniciar demo</button></div>';
+  h+='<div class="log" id="log-'+aba.id+'" aria-live="polite" aria-label="Resultado da demo"></div>';
+  h+='<details class="roteiro"><summary>🎤 Roteiro do apresentador</summary><p><strong>Passo 0:</strong> '+esc(aba.roteiroDemo.passo0)+'</p><ol>'+passos.map(function(p){return '<li><strong>'+esc(p.acao)+'</strong><br>Você vê: '+esc(p.ve)+'<br>Significa: '+esc(p.significa)+'</li>';}).join('')+'</ol></details></section>';
+  h+='<section class="quiz"><h3>🧠 Quiz da aba</h3><div class="termos">🔑 <strong>Termos deste quiz:</strong> '+esc(aba.termosQuiz)+'</div>';
+  aba.quiz.forEach(function(q,qi){
+    var alts=embaralhar(q.alts.slice());
+    h+='<div class="pergunta" data-aba="'+aba.id+'" data-q="'+qi+'"><p class="enun"><strong>'+(qi+1)+')</strong> '+esc(q.q)+'</p><div class="alts">';
+    alts.forEach(function(a){h+='<button type="button" class="alt" data-ok="'+(a.ok?'1':'0')+'" data-fb="'+esc(a.fb)+'">'+esc(a.t)+'</button>';});
+    h+='</div><div class="fb" aria-live="polite"></div></div>';
+  });
+  h+='</section>';
+  h+='<details class="aprof dicio"><summary>📖 Mini-dicionário desta aba</summary><dl>'+aba.dicionario.map(function(d){return '<dt>'+esc(d.termo)+'</dt><dd>'+esc(d.def)+'</dd>';}).join('')+'</dl></details>';
+  h+='<details class="aprof conceitos"><summary>🧩 Conceitos longos (para ler em casa)</summary>'+aba.conceitos.map(function(c){return '<div class="conceito"><h4>'+esc(c.titulo)+'</h4><p>'+esc(c.texto)+'</p><p class="analogia">'+esc(c.analogia)+'</p><p><strong>Exemplo real:</strong> '+esc(c.exemploReal)+'</p></div>';}).join('')+'</details>';
+  h+='<details class="aprof mito"><summary>🤔 Mito ou verdade?</summary><p><strong>'+esc(aba.mitoOuVerdade.afirmacao)+'</strong></p><p>🔮 Antes de clicar, preveja: isso é mito ou verdade?</p><button type="button" class="btn mito-btn" data-aba="'+aba.id+'">🔍 Conferir resposta</button><div class="fb" aria-live="polite"></div></details>';
+  h+='<details class="aprof buscas"><summary>🔎 Aprofundar: 3 buscas em português</summary><ul class="links">'+aba.aprofundar.map(function(l){return '<li><a href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.rotulo)+'</a></li>';}).join('')+'</ul><p class="nota">Estes três links são os únicos que precisam de internet. Toda a aula funciona offline.</p></details>';
+  h+='</section>';
+  return h;
+}
+function painelRevisao(){
+  var r=AULA_DADOS.revisao,h='';
+  h+='<section class="painel" id="revisao" role="tabpanel" aria-labelledby="tab-revisao" tabindex="0" hidden>';
+  h+='<h2>🗺️ Revisão da aula</h2>';
+  h+='<div class="cartao"><h3>🗺️ Mapa da aula</h3><ol class="mapa">'+r.mapa.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol></div>';
+  h+='<div class="cartao"><h3>🧾 Cola rápida (o glossário da revisão)</h3><table class="cola"><thead><tr><th>Termo</th><th>Em linguagem plana</th></tr></thead><tbody>'+r.cola.map(function(c){return '<tr><td><strong>'+esc(c.termo)+'</strong></td><td>'+esc(c.linha)+'</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<div class="chefao"><h3>🐉 Chefão</h3><p>'+esc(r.desafio)+'</p><p><label for="resp-chefao"><strong>Sua resposta (uma frase por item):</strong></label></p><textarea id="resp-chefao" rows="8" placeholder="Escreva aqui seus seis itens..."></textarea><button type="button" class="btn" id="btn-chefao">✔ Concluí o Chefão</button><div class="fb" id="fb-chefao" aria-live="polite"></div></div>';
+  h+='</section>';
+  return h;
+}
+function renderAbas(){
+  var tabs='',pans='';
+  ABAS.forEach(function(aba,i){
+    tabs+='<button type="button" class="aba" role="tab" id="tab-'+aba.id+'" aria-controls="'+aba.id+'" aria-selected="false" tabindex="-1" data-alvo="'+aba.id+'"><span class="num">'+(i+1)+'</span>'+esc(aba.rotulo)+'</button>';
+    pans+=painelAba(aba,i);
+  });
+  tabs+='<button type="button" class="aba" role="tab" id="tab-revisao" aria-controls="revisao" aria-selected="false" tabindex="-1" data-alvo="revisao">🗺️ Revisão</button>';
+  pans+=painelRevisao();
+  $('faixa').innerHTML=tabs;
+  $('paineis').innerHTML=pans;
 }
 
-// 01 - CPU
-function updMips(){
- const clk=+document.getElementById('clk').value, ipc=+document.getElementById('ipc').value;
- document.getElementById('painel1').innerHTML=
-  '<b>UC:</b> pronta | <b>ULA:</b> pronta | <b>Clock:</b> '+clk+' MHz | <b>Instruções por ciclo:</b> '+ipc+'<br>'+
-  '<b>MIPS:</b> '+(clk*ipc)+' — <b>Exemplo real:</b> um chip de 3000 MHz executando 2 instruções por ciclo entrega 6000 MIPS, como um processador de notebook atual.';
+/* ---------- NAVEGAÇÃO ---------- */
+function ativar(id,mudaHash){
+  if(IDS.indexOf(id)<0){id=ABAS[0].id;}
+  var bs=document.querySelectorAll('.aba'),i;
+  for(i=0;i<bs.length;i++){
+    var on=bs[i].getAttribute('data-alvo')===id;
+    bs[i].setAttribute('aria-selected',on?'true':'false');
+    bs[i].tabIndex=on?0:-1;
+    bs[i].classList.toggle('ativa',on);
+  }
+  var ps=document.querySelectorAll('.painel');
+  for(i=0;i<ps.length;i++){
+    var ativo=ps[i].id===id;
+    ps[i].classList.toggle('ativo',ativo);
+    ps[i].hidden=!ativo;
+  }
+  if(mudaHash&&location.hash!=='#'+id){location.hash=id;}
+  var b=$('tab-'+id);
+  if(b&&b.scrollIntoView){b.scrollIntoView({block:'nearest',inline:'center'});}
 }
-function runInstr(){
- const out=document.getElementById('o1');
- out.innerHTML='<b>UC:</b> buscando a instrução na memória…';
- setTimeout(()=>{ out.innerHTML='<b>UC:</b> decodificando… é uma SOMA.'; },700);
- setTimeout(()=>{ out.innerHTML='<b>ULA:</b> executando 7 mais 5… resultado <b>12</b>.<br><b>Exemplo real:</b> é exatamente o que acontece ao somar dois preços no caixa do mercado — bilhões de vezes por segundo.'; },1400);
-}
-function reset1(){ document.getElementById('o1').textContent='Clique em "Executar 1 instrução" para ver o ciclo buscar-decodificar-executar.'; updMips(); }
-
-// 02 - Camadas
-const LAYS=[
- {n:'Aplicativos',fb:'<b>Aplicativos:</b> programas do usuário. <b>Exemplo real:</b> o editor de texto onde você escreve.'},
- {n:'Utilitários',fb:'<b>Utilitários:</b> ferramentas de apoio. <b>Exemplo real:</b> o antivírus e o compactador ZIP.'},
- {n:'Sistema Operacional',fb:'<b>Sistema Operacional:</b> gerencia o hardware. <b>Exemplo real:</b> o Windows decidindo onde gravar o arquivo.'},
- {n:'Hardware',fb:'<b>Hardware:</b> a parte física. <b>Exemplo real:</b> o disco que grava os bits.'}
-];
-function verLayer(i){
- [0,1,2,3].forEach(k=>document.getElementById('L'+k).classList.remove('on'));
- document.getElementById('L'+i).classList.add('on');
- document.getElementById('o2').innerHTML=LAYS[i].fb;
-}
-function simZip(){
- const out=document.getElementById('o2');
- [0,1,2,3].forEach(k=>document.getElementById('L'+k).classList.remove('on'));
- const msgs=[
-  '<b>Aplicativos:</b> você clica em "extrair ZIP" no programa.',
-  '<b>Utilitários:</b> o compactador interpreta o arquivo e prepara os dados.',
-  '<b>Sistema Operacional:</b> o SO decide onde gravar e organiza o acesso.',
-  '<b>Hardware:</b> o disco grava os bits fisicamente. Pronto!'
- ];
- msgs.forEach((m,i)=>{
-  setTimeout(()=>{ document.getElementById('L'+i).classList.add('on'); out.innerHTML=m+'<br><b>Exemplo real:</b> o pedido nasce no aplicativo e vira física no hardware — cada camada traduz para a de baixo.'; }, i*800);
- });
-}
-function reset2(){
- [0,1,2,3].forEach(k=>document.getElementById('L'+k).classList.remove('on'));
- document.getElementById('o2').textContent='Clique nas camadas ou simule a ação.';
+function vizinho(p){
+  var k=IDS.indexOf(location.hash.replace('#',''));
+  if(k<0){k=0;}
+  var n=(k+p+IDS.length)%IDS.length;
+  ativar(IDS[n],true);
+  var b=$('tab-'+IDS[n]);if(b){b.focus();}
 }
 
-// 03 - Partições
-const g3=makeGame('o3',['Primária','Estendida','Ativa','Boot','Recuperação','EFI'],[
- {t:'Partição sinalizada para o firmware saber onde começar o boot',ok:'Ativa',hint:'firma o início do boot',fb:'✅ Ativa: a marcada para o firmware iniciar o boot.'},
- {t:'Partição que contém os arquivos de sistema do Windows',ok:'Boot',hint:'guarda o SO',fb:'✅ Boot: guarda os arquivos de sistema do SO.'},
- {t:'Partição com ferramentas de reparo de fábrica',ok:'Recuperação',hint:'reparo de fábrica',fb:'✅ Recuperação: ferramentas de reparo de fábrica.'},
- {t:'Partição em máquina UEFI que guarda o firmware e o gerenciador de boot',ok:'EFI',hint:'UEFI',fb:'✅ EFI: firmware e boot manager nas máquinas UEFI.'},
- {t:'Partição que pode receber o SO e letra de unidade C:',ok:'Primária',hint:'recebe o SO',fb:'✅ Primária: recebe o SO e letra de unidade.'},
- {t:'Contêiner que pode ser dividido em unidades lógicas D: e E:',ok:'Estendida',hint:'contêiner de lógicas',fb:'✅ Estendida: contêiner de unidades lógicas.'}
-],'no disco de um notebook típico convivem C: (primária/boot), uma EFI, uma de recuperação e uma estendida com D:.');
-g3.draw();
-
-// 04 - VHD
-function updVhd(){
- const d=+document.getElementById('vhd').value;
- document.getElementById('o4').innerHTML=
-  '<b>VHD fixo (100 GB):</b> ocupa sempre 100 GB no disco físico.<br>'+
-  '<b>VHD dinâmico:</b> ocupa '+d+' GB (só os dados).<br>'+
-  '<b>Exemplo real:</b> com 10 GB de dados, o fixo "desperdiça" 90 GB reservados; o dinâmico economiza — mas o fixo tem desempenho mais previsível.';
+/* ---------- QUIZ ---------- */
+function responderQuiz(btn){
+  var p=btn.closest('.pergunta');
+  if(!p||p.dataset.travada==='1'||btn.disabled){return;}
+  var fb=p.querySelector('.fb');
+  if(btn.dataset.ok==='1'){
+    btn.classList.add('certa');
+    btn.appendChild(document.createTextNode(' ✓'));
+    p.dataset.travada='1';
+    var ts=p.querySelectorAll('.alt');
+    for(var i=0;i<ts.length;i++){ts[i].disabled=true;}
+    fb.className='fb ok';
+    fb.innerHTML='✅ <strong>Por que esta está certa:</strong> '+esc(btn.dataset.fb);
+    xp(p.dataset.errou==='1'?5:10);
+    acertos[p.dataset.aba][Number(p.dataset.q)]=true;
+    progresso();
+  }else{
+    btn.classList.add('errada');
+    btn.appendChild(document.createTextNode(' ✗'));
+    btn.disabled=true;
+    p.dataset.errou='1';
+    fb.className='fb erro';
+    fb.innerHTML='❌ <strong>Por que esta está errada:</strong> '+esc(btn.dataset.fb)+'<br><em>As outras alternativas continuam liberadas: tente de novo.</em>';
+  }
+}
+function abrirMito(btn){
+  var aba=null,i;
+  for(i=0;i<ABAS.length;i++){if(ABAS[i].id===btn.dataset.aba){aba=ABAS[i];}}
+  if(!aba){return;}
+  var box=btn.parentNode.querySelector('.fb'),m=aba.mitoOuVerdade;
+  box.className='fb ok';
+  box.innerHTML=(m.verdade?'✅ <strong>Verdade.</strong> ':'🚫 <strong>Mito.</strong> ')+esc(m.explicacao);
+  btn.disabled=true;
+}
+function chefao(){
+  var txt=$('resp-chefao').value.trim(),fb=$('fb-chefao');
+  if(txt.length<40){
+    fb.className='fb erro';
+    fb.innerHTML='❌ <strong>Ainda não:</strong> escreva ao menos uma frase para cada um dos seis itens. Use a cola rápida logo acima para conferir os termos.';
+    return;
+  }
+  fb.className='fb ok';
+  fb.innerHTML='✅ <strong>Chefão registrado.</strong> Confira com a cola rápida: cada item precisa trazer a conta, o mecanismo e um caso real. Leve este texto para a discussão em sala.';
+  addSelo('🐉 Chefão enfrentado');
+}
+function addSelo(s){
+  if(selos.indexOf(s)>=0){return;}
+  selos.push(s);
+  $('selos').innerHTML=selos.map(function(x){return '<span class="selo">'+esc(x)+'</span>';}).join('');
+  toast('🏅 Novo selo: '+s);
+}
+function progresso(){
+  var feitos=0,i,j;
+  for(i=0;i<ABAS.length;i++){
+    var a=ABAS[i],c=0;
+    for(j=0;j<3;j++){if(acertos[a.id][j]){c++;feitos++;}}
+    if(c===3){addSelo('🏅 '+a.rotulo);}
+  }
+  $('progTexto').textContent='Progresso: '+num(feitos)+' de '+num(TOTAL)+' perguntas';
+  $('progBarra').style.width=(feitos/TOTAL*100)+'%';
+  var tudo=true;
+  for(i=0;i<ABAS.length;i++){
+    if(!(acertos[ABAS[i].id][0]&&acertos[ABAS[i].id][1]&&acertos[ABAS[i].id][2])){tudo=false;}
+  }
+  if(tudo){addSelo('🏁 Trilha de sala completa');}
 }
 
-// 05 - RAID
-let raid=0, dead=false;
-function setRaid(r){ raid=r; dead=false; draw5(); }
-function loseDisk(){ dead=true; draw5(); }
-function restore5(){ dead=false; draw5(); }
-function draw5(){
- const out=document.getElementById('o5');
- const info={
-  0:{esp:'300 GB',tol:'nenhuma (0 discos)',lose:'PERDE TUDO — sem redundância, como perder o único caderno.'},
-  1:{esp:'100 GB',tol:'até 2 discos (espelho triplo)',lose:'SOBREVIVE — os espelhos mantêm os dados, como uma fotocópia.'},
-  5:{esp:'200 GB',tol:'1 disco',lose:'SOBREVIVE (degradado) — a paridade reconstrói a peça perdida.'}
- }[raid];
- let html='<b>RAID '+raid+':</b> espaço útil '+info.esp+' | tolerância: '+info.tol+'<br>';
- html+='<span class="disk'+(dead?' dead':'')+'">Disco 1</span><span class="disk">Disco 2</span><span class="disk">Disco 3</span><br>';
- if(dead) html+='<b>Resultado ao perder 1 disco:</b> '+info.lose;
- else html+='<b>Exemplo real:</b> estúdio de vídeo usa RAID 0 pela velocidade; hospital usa RAID 1 ou 5 para não perder prontuários.';
- out.innerHTML=html;
+/* ---------- DEMOS ---------- */
+function novoEstado(aba){
+  switch(aba.demo.tipo){
+    case 'clock': return {mhz:1000,conta:null,rodando:false};
+    case 'cpu': return {ic:1000,fa:3000,ca:2,fb:2000,cb:1};
+    case 'ritmos': return {ghz:3,meio:'u9600'};
+    case 'sync': return {handshake:false,buffer:false,passo:-1,rodando:false,perdidos:0,guardados:0,esperas:0,estados:[],fim:null};
+    case 'cenario': return {r:0,errou:false,feita:false,erradas:[],historico:[],fim:false};
+  }
+  return {};
 }
-draw5();
+function logar(ctx,tipo,titulo,texto){
+  var d=document.createElement('div');
+  d.className='msg '+tipo;
+  d.innerHTML='<strong>'+esc(titulo)+'</strong> '+esc(texto);
+  ctx.log.appendChild(d);
+  while(ctx.log.children.length>14){ctx.log.removeChild(ctx.log.firstChild);}
+  ctx.log.scrollTop=ctx.log.scrollHeight;
+}
+function limparTimers(ctx){for(var i=0;i<ctx.timers.length;i++){clearTimeout(ctx.timers[i]);}ctx.timers=[];}
+function tog(act,id,nome,on,dis){
+  return '<button type="button" class="btn tog'+(on?' on':'')+'" data-act="'+act+'" data-arg="'+id+'" aria-pressed="'+(on?'true':'false')+'"'+(dis?' disabled':'')+'>'+(on?'✅ ':'⬜ ')+esc(nome)+'</button>';
+}
+function guia(cfg){
+  if(!cfg.observa){return '';}
+  return '<div class="observa"><strong>👀 O que observar:</strong><ul>'+cfg.observa.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+}
+function rotuloSlider(ctx,id,chave,texto,valor,min,max,passo){
+  return '<label class="rotulo-slider" for="'+id+'">'+esc(texto)+' <span id="val-'+id+'">'+num(valor)+'</span></label>'+
+         '<input type="range" id="'+id+'" data-slider="'+chave+'" min="'+min+'" max="'+max+'" step="'+passo+'" value="'+valor+'">';
+}
+/* --- aba 1: metrônomo --- */
+function saidaClock(ctx){
+  var st=ctx.st,cfg=ctx.aba.demo.config,h='';
+  var periodo=1000/st.mhz;
+  h+='<div class="grade"><div class="metrica"><b>'+num(periodo)+' ns</b>Duração de um tique</div>';
+  h+='<div class="metrica"><b>'+num(st.mhz)+'</b>Tiques por microssegundo</div>';
+  h+='<div class="metrica"><b>'+num(st.mhz*1000)+'</b>Tiques por milissegundo</div></div>';
+  if(st.conta!==null){
+    h+='<div class="barra"><i style="width:'+Math.min(100,st.conta/(st.mhz*1000)*100)+'%"></i></div>';
+    h+='<p><strong>Contador: '+num(Math.round(st.conta))+' tiques</strong> em 1 milissegundo.</p>';
+  }
+  h+='<table><thead><tr><th>Dispositivo real</th><th>Frequência</th><th>Duração do tique</th></tr></thead><tbody>';
+  cfg.referencias.forEach(function(r){
+    h+='<tr><td>'+esc(r.nome)+'</td><td>'+num(r.mhz)+' MHz</td><td>'+num(1000/r.mhz)+' ns</td></tr>';
+  });
+  h+='</tbody></table>';
+  h+='<p><em>Em palavras: quanto mais tiques por segundo, menor a duração de cada tique. A 3 GHz, cada passo dura cerca de um terço de nanossegundo.</em></p>';
+  return h+guia(cfg);
+}
+function pintaClock(ctx){
+  var st=ctx.st,h='';
+  h+=rotuloSlider(ctx,'freq-'+ctx.aba.id,'mhz','Frequência em MHz:',st.mhz,1,4000,1);
+  h+='<p><button type="button" class="btn" data-act="contar"'+(st.rodando?' disabled':'')+'>▶ Contar tiques em 1 milissegundo</button></p>';
+  h+='<div id="saida-'+ctx.aba.id+'">'+saidaClock(ctx)+'</div>';
+  return h;
+}
+function contarTiques(ctx){
+  if(ctx.st.rodando){return;}
+  limparTimers(ctx);
+  var st=ctx.st,alvo=st.mhz*1000,etapa=0;
+  st.rodando=true;st.conta=0;ctx.pinta();
+  logar(ctx,'info','▶ Contagem iniciada.','Um milissegundo a '+num(st.mhz)+' MHz contém '+num(alvo)+' tiques.');
+  function passo(){
+    etapa++;
+    st.conta=alvo*etapa/10;
+    var out=document.getElementById('saida-'+ctx.aba.id);
+    if(out){out.innerHTML=saidaClock(ctx);}
+    if(etapa>=10){
+      limparTimers(ctx);
+      st.rodando=false;st.conta=alvo;
+      ctx.pinta();
+      logar(ctx,'ok','🏁 Contagem concluída.',num(alvo)+' tiques em um milésimo de segundo. Exemplo real: o Arduino Uno (placa de prototipagem) a 16 MHz daria apenas 16 mil tiques nesse mesmo intervalo.');
+      return;
+    }
+    ctx.timers.push(setTimeout(passo,160));
+  }
+  ctx.timers.push(setTimeout(passo,160));
+}
+/* --- aba 2: dois chips --- */
+function saidaCpu(ctx){
+  var st=ctx.st,h='';
+  var ta=st.ic*st.ca/st.fa, tb=st.ic*st.cb/st.fb;
+  var vencedor=ta<tb?'A':(tb<ta?'B':'empate');
+  var razao=tb>0?ta/tb:0;
+  h+='<div class="grade"><div class="metrica"><b>'+num(ta)+' s</b>Chip A: '+num(st.fa)+' MHz, CPI '+num(st.ca)+'</div>';
+  h+='<div class="metrica"><b>'+num(tb)+' s</b>Chip B: '+num(st.fb)+' MHz, CPI '+num(st.cb)+'</div>';
+  h+='<div class="metrica"><b>'+num(st.ic)+' milhões</b>Instruções do programa</div></div>';
+  var texto;
+  if(vencedor==='empate'){texto='Os dois empataram: a razão entre tiques por instrução e frequência é a mesma.';}
+  else if(vencedor==='A'){texto='O chip A terminou antes. Neste ajuste, a vantagem de frequência supera a diferença de tiques por instrução.';}
+  else{texto='O chip B terminou antes mesmo com clock '+(st.fb<st.fa?'menor':'igual')+'. Ele gasta menos tiques por instrução, e isso pesa mais que a frequência.';}
+  h+='<div class="msg '+(vencedor==='B'?'ok':'info')+'"><strong>Resultado:</strong> '+esc(texto)+' A razão entre os tempos é '+num(razao)+'.<br><em>Exemplo real: o Apple M1 (chip que a Apple desenha para seus computadores) ficou conhecido por compensar clock menor com mais trabalho por tique.</em></div>';
+  h+='<p><em>Em palavras: tempo = instruções × tiques por instrução ÷ tiques por segundo. Mexer em qualquer um dos três muda o resultado.</em></p>';
+  return h+guia(ctx.aba.demo.config);
+}
+function pintaCpu(ctx){
+  var st=ctx.st,h='';
+  h+=rotuloSlider(ctx,'ic-'+ctx.aba.id,'ic','Instruções do programa (em milhões):',st.ic,100,5000,100);
+  h+='<h4>Chip A</h4>';
+  h+=rotuloSlider(ctx,'fa-'+ctx.aba.id,'fa','Frequência em MHz:',st.fa,500,5000,100);
+  h+=rotuloSlider(ctx,'ca-'+ctx.aba.id,'ca','Tiques por instrução (CPI):',st.ca,1,5,1);
+  h+='<h4>Chip B</h4>';
+  h+=rotuloSlider(ctx,'fb-'+ctx.aba.id,'fb','Frequência em MHz:',st.fb,500,5000,100);
+  h+=rotuloSlider(ctx,'cb-'+ctx.aba.id,'cb','Tiques por instrução (CPI):',st.cb,1,5,1);
+  h+='<div id="saida-'+ctx.aba.id+'">'+saidaCpu(ctx)+'</div>';
+  return h;
+}
+/* --- aba 3: ritmos --- */
+function saidaRitmos(ctx){
+  var st=ctx.st,cfg=ctx.aba.demo.config,h='',meio=null;
+  cfg.meios.forEach(function(m){if(m.id===st.meio){meio=m;}});
+  if(!meio){meio=cfg.meios[0];}
+  var tempoByte=meio.bits/meio.taxa;
+  var tiques=st.ghz*1000000000*tempoByte;
+  h+='<div class="grade"><div class="metrica"><b>'+num(tempoByte*1000)+' ms</b>Tempo por byte no dispositivo</div>';
+  h+='<div class="metrica"><b>'+num(tempoByte*1000000)+' µs</b>O mesmo tempo em microssegundos</div>';
+  h+='<div class="metrica"><b>'+num(Math.round(tiques))+'</b>Tiques do processador nesse intervalo</div></div>';
+  h+='<p><strong>Em palavras:</strong> o cabo leva '+num(meio.bits)+' bits por byte a '+num(meio.taxa)+' bits por segundo; enquanto isso, o processador de '+num(st.ghz)+' GHz dá cerca de '+num(Math.round(tiques))+' passos.</p>';
+  h+='<div class="msg info"><strong>Consequência:</strong> '+esc(tiques>100000?'Deixar o processador parado esperando cada byte desperdiçaria milhões de passos. Por isso existem avisos (interrupções) e reservas de dados no driver.':'Mesmo no barramento rápido sobram milhares de passos por byte: o combinado de espera continua necessário.')+'<br><em>Exemplo real: placas como o ESP32 (chip barato com rádio da Espressif) leem sensores por I2C a 100 kHz enquanto o chip roda a 240 MHz.</em></div>';
+  return h+guia(cfg);
+}
+function pintaRitmos(ctx){
+  var st=ctx.st,cfg=ctx.aba.demo.config,h='';
+  h+='<p><strong>Dispositivo:</strong> ';
+  cfg.meios.forEach(function(m){
+    h+='<button type="button" class="btn tog peq'+(st.meio===m.id?' on':'')+'" data-act="meio" data-arg="'+m.id+'">'+esc(m.nome)+'</button>';
+  });
+  h+='</p>';
+  h+=rotuloSlider(ctx,'ghz-'+ctx.aba.id,'ghz','Clock do processador em GHz:',st.ghz,1,5,1);
+  h+='<div id="saida-'+ctx.aba.id+'">'+saidaRitmos(ctx)+'</div>';
+  return h;
+}
+/* --- aba 4: sincronização --- */
+function pintaSync(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='',i;
+  h+='<p>'+tog('toggle','handshake','🤝 Sinal de pronto (handshake)',st.handshake,st.rodando);
+  h+=tog('toggle','buffer','🧺 Reserva de '+num(cfg.capacidade)+' bytes (buffer)',st.buffer,st.rodando)+'</p>';
+  h+='<p><button type="button" class="btn" data-act="enviar"'+(st.rodando?' disabled':'')+'>▶ Enviar '+num(cfg.bytes)+' bytes</button></p>';
+  for(i=0;i<cfg.bytes;i++){
+    var ocupado=cfg.ocupados.indexOf(i+1)>=0;
+    var estado=st.estados[i];
+    var cl='no';
+    if(st.passo===i){cl+=' atual';}
+    else if(estado==='perdido'){cl+=' erro';}
+    else if(estado){cl+=' ok';}
+    var marca=estado==='perdido'?'❌':(estado?'✔️':(st.passo===i?'👉':'⬜'));
+    var descr=estado==='perdido'?' — perdido em silêncio':(estado==='esperou'?' — transmissor esperou o sinal de pronto':(estado==='guardado'?' — guardado na reserva e entregue depois':(estado==='entregue'?' — entregue direto':'')));
+    h+='<div class="'+cl+'">'+marca+' Byte '+(i+1)+(ocupado?' (chega com o receptor ocupado)':' (receptor livre)')+esc(descr)+'</div>';
+  }
+  h+='<div class="grade"><div class="metrica"><b>'+num(st.perdidos)+'</b>Bytes perdidos</div>';
+  h+='<div class="metrica"><b>'+num(st.esperas)+'</b>Esperas pedidas</div>';
+  h+='<div class="metrica"><b>'+num(st.guardados)+'</b>Bytes guardados na reserva</div></div>';
+  if(st.fim){h+='<div class="msg '+st.fim.k+'"><strong>'+esc(st.fim.t)+'</strong> '+esc(st.fim.x)+'<br><em>'+esc(cfg.exemplo)+'</em></div>';}
+  return h+guia(cfg);
+}
+function enviarBytes(ctx){
+  if(ctx.st.rodando){return;}
+  limparTimers(ctx);
+  var st=ctx.st,cfg=ctx.aba.demo.config,i;
+  st.rodando=true;st.passo=0;st.perdidos=0;st.guardados=0;st.esperas=0;st.estados=[];st.fim=null;
+  for(i=0;i<cfg.bytes;i++){st.estados.push(null);}
+  ctx.pinta();
+  logar(ctx,'info','▶ Transferência iniciada.','Os bytes 2 e 3 chegam enquanto o receptor está ocupado. Veja o que cada mecanismo faz.');
+  function passo(){
+    var s=ctx.st,k=s.passo;
+    if(k>=cfg.bytes){fimSync(ctx);return;}
+    var ocupado=cfg.ocupados.indexOf(k+1)>=0;
+    if(!ocupado){
+      s.estados[k]='entregue';
+      logar(ctx,'ok','✔️ Byte '+(k+1),'Receptor livre: o byte foi entregue direto.');
+    }else if(s.handshake){
+      s.estados[k]='esperou';s.esperas++;
+      logar(ctx,'ok','🤝 Byte '+(k+1),'O receptor pediu espera e o transmissor aguardou. Nenhum byte se perdeu.');
+    }else if(s.buffer&&s.guardados<cfg.capacidade){
+      s.estados[k]='guardado';s.guardados++;
+      logar(ctx,'ok','🧺 Byte '+(k+1),'Guardado na reserva e entregue quando o receptor liberou. A reserva amorteceu a rajada.');
+    }else{
+      s.estados[k]='perdido';s.perdidos++;
+      logar(ctx,'erro','❌ Byte '+(k+1),'Sem sinal de pronto e sem espaço na reserva, o byte foi descartado em silêncio.');
+    }
+    s.passo=k+1;ctx.pinta();
+    ctx.timers.push(setTimeout(passo,850));
+  }
+  ctx.timers.push(setTimeout(passo,450));
+}
+function fimSync(ctx){
+  limparTimers(ctx);
+  var st=ctx.st,cfg=ctx.aba.demo.config;
+  st.rodando=false;st.passo=cfg.bytes;
+  var ok=st.perdidos===0;
+  st.fim={k:ok?'ok':'erro',
+    t:ok?'Nenhum byte perdido.':'Foram perdidos '+num(st.perdidos)+' bytes.',
+    x:ok?(st.handshake?'O sinal de pronto fez o transmissor esperar: é controle de fluxo, que resolve diferença de ritmo de forma definitiva.':'A reserva segurou a rajada. Atenção: se a chegada fosse contínua e maior que o consumo, a reserva encheria e transbordaria.'):'Sem sinal de pronto e sem reserva, o dado chega e não encontra ninguém para receber. Ligue um dos mecanismos e envie de novo.'};
+  logar(ctx,st.fim.k,st.fim.t,st.fim.x);
+  ctx.pinta();
+}
+/* --- aba 5: cenário --- */
+function pintaCenario(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='';
+  st.historico.forEach(function(it){h+='<div class="msg ok">✅ <strong>'+esc(it.s)+'</strong><br>Resposta registrada: '+esc(it.e)+'</div>';});
+  if(st.fim){return h+'<div class="msg ok">🏁 '+esc(cfg.resumo)+'</div>';}
+  var r=cfg.rodadas[st.r];
+  h+='<p><strong>Situação '+(st.r+1)+' de '+cfg.rodadas.length+':</strong> '+esc(r.situacao)+'</p>';
+  h+='<p><strong>'+esc(r.pergunta)+'</strong></p><div class="alts">';
+  r.opcoes.forEach(function(o,i){
+    var usada=st.erradas.indexOf(i)>=0,cl='alt',sf='';
+    if(usada){cl+=' errada';sf=' ✗';}
+    if(st.feita&&o.ok){cl+=' certa';sf=' ✓';}
+    h+='<button type="button" class="'+cl+'" data-act="responder" data-arg="'+i+'" data-fb="'+esc(o.fb)+'"'+((usada||st.feita)?' disabled':'')+'>'+esc(o.t)+sf+'</button>';
+  });
+  h+='</div>';
+  if(st.feita){h+='<button type="button" class="btn" data-act="proxima">Próxima situação ▶</button>';}
+  return h;
+}
+function pintaDemo(ctx){
+  switch(ctx.aba.demo.tipo){
+    case 'clock': return pintaClock(ctx);
+    case 'cpu': return pintaCpu(ctx);
+    case 'ritmos': return pintaRitmos(ctx);
+    case 'sync': return pintaSync(ctx);
+    case 'cenario': return pintaCenario(ctx);
+  }
+  return '';
+}
+function saidaParcial(ctx){
+  var t=ctx.aba.demo.tipo;
+  if(t==='clock'){return saidaClock(ctx);}
+  if(t==='cpu'){return saidaCpu(ctx);}
+  if(t==='ritmos'){return saidaRitmos(ctx);}
+  return null;
+}
+function agir(ctx,act,arg){
+  var st=ctx.st,cfg=ctx.aba.demo.config,tipo=ctx.aba.demo.tipo;
+  if(act==='contar'){contarTiques(ctx);return;}
+  if(act==='meio'){
+    st.meio=arg;
+    var nome='';
+    cfg.meios.forEach(function(m){if(m.id===arg){nome=m.nome;}});
+    logar(ctx,'info','Dispositivo alterado: '+nome,'Compare o tempo por byte e os tiques equivalentes do processador.');
+    ctx.pinta();return;
+  }
+  if(act==='toggle'){
+    st[arg]=!st[arg];
+    logar(ctx,'info','Mecanismo alterado.','Envie os bytes de novo e compare perdas, esperas e uso da reserva.');
+    ctx.pinta();return;
+  }
+  if(act==='enviar'){enviarBytes(ctx);return;}
+  if(act==='responder'&&tipo==='cenario'){
+    var rd=cfg.rodadas[st.r],o=rd.opcoes[Number(arg)];
+    if(o.ok){st.feita=true;logar(ctx,'ok','✅ Por que esta está certa:',o.fb);xp(st.errou?5:10);}
+    else{
+      if(st.erradas.indexOf(Number(arg))<0){st.erradas.push(Number(arg));}
+      st.errou=true;
+      logar(ctx,'erro','❌ Por que esta está errada:',o.fb+' As outras opções continuam liberadas.');
+    }
+    ctx.pinta();return;
+  }
+  if(act==='proxima'){
+    var rr=cfg.rodadas[st.r],certa='';
+    rr.opcoes.forEach(function(o){if(o.ok){certa=o.t;}});
+    st.historico.push({s:rr.situacao,e:certa});
+    st.r++;st.errou=false;st.feita=false;st.erradas=[];
+    if(st.r>=cfg.rodadas.length){st.fim=true;logar(ctx,'ok','🏁 Resumo da demo.',cfg.resumo);}
+    ctx.pinta();return;
+  }
+}
+function ligarDemos(){
+  ABAS.forEach(function(aba){
+    var ctx={aba:aba,st:novoEstado(aba),palco:$('palco-'+aba.id),log:$('log-'+aba.id),timers:[]};
+    ctx.pinta=function(){ctx.palco.innerHTML=pintaDemo(ctx);};
+    ctx.palco.addEventListener('click',function(e){
+      var b=e.target.closest('[data-act]');
+      if(!b||b.disabled){return;}
+      agir(ctx,b.getAttribute('data-act'),b.getAttribute('data-arg'));
+    });
+    ctx.palco.addEventListener('input',function(e){
+      var s=e.target;
+      if(!(s.hasAttribute&&s.hasAttribute('data-slider'))){return;}
+      var chave=s.getAttribute('data-slider'),id=s.id;
+      ctx.st[chave]=Number(s.value);
+      if(ctx.aba.demo.tipo==='clock'){
+        limparTimers(ctx);
+        ctx.st.rodando=false;
+        ctx.st.conta=null;
+      }
+      var span=document.getElementById('val-'+id);
+      if(span){span.textContent=num(ctx.st[chave]);}
+      var out=document.getElementById('saida-'+ctx.aba.id);
+      var novo=saidaParcial(ctx);
+      if(out&&novo!==null){out.innerHTML=novo;}else{ctx.pinta();}
+    });
+    $('reset-'+aba.id).addEventListener('click',function(){
+      limparTimers(ctx);
+      ctx.st=novoEstado(aba);
+      ctx.log.innerHTML='';
+      ctx.pinta();
+      logar(ctx,'info','🔄 Demo reiniciada.','Antes de clicar, preveja de novo: mude uma escolha e compare o resultado com o da rodada anterior.');
+    });
+    ctx.pinta();
+  });
+}
 
-// 06 - Revisão
-const g6=makeGame('o6',['CPU','Camadas','Partições','VHD','RAID'],[
- {t:'Executa a soma 7 mais 5 durante um cálculo',ok:'CPU',hint:'quem calcula',fb:'✅ CPU: a ULA executa o cálculo.'},
- {t:'Um compactador ZIP que apoia o editor de textos',ok:'Camadas',hint:'utilitário',fb:'✅ Camadas: o compactador é um utilitário entre o app e o SO.'},
- {t:'A divisão do disco que guarda os arquivos de sistema',ok:'Partições',hint:'boot',fb:'✅ Partições: a partição boot guarda os arquivos do SO.'},
- {t:'Arquivo que emula um disco e cresce conforme os dados',ok:'VHD',hint:'disco virtual dinâmico',fb:'✅ VHD: disco virtual que cresce com os dados.'},
- {t:'Três discos trabalhando como um, com paridade distribuída',ok:'RAID',hint:'RAID 5',fb:'✅ RAID: striping com paridade distribuída (RAID 5).'},
- {t:'O "metrônomo" que marca o ritmo do processador',ok:'CPU',hint:'clock',fb:'✅ CPU: o clock marca o ritmo em ciclos por segundo.'}
-],'um técnico de manutenção usa tudo isso junto ao montar um servidor: CPU, camadas, partições, VHD e RAID.');
-g6.draw();
+/* ---------- MODOS ---------- */
+function ligarModos(){
+  var apresentacao=false,escuroAntes=false;
+  $('btnModo').addEventListener('click',function(){
+    apresentacao=!apresentacao;
+    document.body.classList.toggle('apresentacao',apresentacao);
+    this.textContent=apresentacao?'📖 Leitura':'🎤 Apresentação';
+    this.setAttribute('aria-pressed',apresentacao?'true':'false');
+    var rs=document.querySelectorAll('details.roteiro');
+    for(var i=0;i<rs.length;i++){rs[i].open=apresentacao;}
+    if(apresentacao){
+      escuroAntes=document.body.classList.contains('escuro');
+      document.body.classList.remove('escuro');
+      $('btnEscuro').disabled=true;
+      $('btnEscuro').setAttribute('aria-pressed','false');
+      toast('🎤 Modo Apresentação: fonte maior, roteiros abertos, setas navegam');
+    }else{
+      $('btnEscuro').disabled=false;
+      if(escuroAntes){document.body.classList.add('escuro');$('btnEscuro').setAttribute('aria-pressed','true');}
+      toast('📖 Modo Leitura');
+    }
+  });
+  $('btnEscuro').addEventListener('click',function(){
+    var on=!document.body.classList.contains('escuro');
+    document.body.classList.toggle('escuro',on);
+    this.textContent=on?'☀️ Claro':'🌙 Escuro';
+    this.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
 
-updMips(); updVhd();
+/* ---------- INIT ---------- */
+function init(){
+  renderAbas();
+  ligarDemos();
+  ligarModos();
+  $('paineis').addEventListener('click',function(e){
+    var alt=e.target.closest('.alt');
+    if(alt&&alt.closest('.pergunta')){responderQuiz(alt);return;}
+    var mb=e.target.closest('.mito-btn');
+    if(mb){abrirMito(mb);return;}
+    if(e.target.closest('#btn-chefao')){chefao();}
+  });
+  $('faixa').addEventListener('click',function(e){
+    var b=e.target.closest('.aba');
+    if(!b){return;}
+    ativar(b.getAttribute('data-alvo'),true);
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target,tag=t.tagName;
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||t.isContentEditable){return;}
+    if(e.key==='ArrowRight'){vizinho(1);e.preventDefault();}
+    else if(e.key==='ArrowLeft'){vizinho(-1);e.preventDefault();}
+    else if(e.key==='Home'){ativar(IDS[0],true);e.preventDefault();}
+    else if(e.key==='End'){ativar(IDS[IDS.length-1],true);e.preventDefault();}
+  });
+  window.addEventListener('hashchange',function(){
+    var id=location.hash.replace('#','');
+    if(IDS.indexOf(id)>=0){ativar(id,false);}
+  });
+  var inicial=location.hash.replace('#','');
+  if(IDS.indexOf(inicial)<0){inicial=ABAS[0].id;}
+  ativar(inicial,false);
+  progresso();
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
 </script>
 </body>
 </html>
