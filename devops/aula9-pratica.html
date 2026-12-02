@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEVOPS — Aula 9: Métricas de Qualidade e Controle de Progresso</title>
+<!-- HTMLearning v2.18-beta.5 (20/11/2026) — Todos os campos de metadados foram informados (disciplina, aula, unidade, páginas). Dados do professor(a) não informados (campo opcional): linha A2 omitida. O sumário traz 9 itens; para respeitar o limite de 7 abas, 'Ferramentas de monitoramento' + 'Técnicas de controle' viraram a aba 6 e 'Análise de desempenho e relatórios' + 'A importância da transparência' viraram a aba 7. Nenhum conteúdo pedagógico foi inventado. Faixas e valores das demos são modelos de exercício, rotulados como tal. -->
+<style>
+*{box-sizing:border-box}
+:root{
+  --acento:#8C3B1B; --fundo:#f7f2ee; --painel:#ffffff; --tinta:#24140c; --suave:#6d5648;
+  --borda:#ddcec4; --ok:#166534; --erro:#9b1c1c; --real:#fbf5f1; --ferr:#f7f4ee; --link:#8C3B1B;
+}
+body.escuro{
+  --fundo:#16100c; --painel:#211812; --tinta:#f2e8e2; --suave:#c6b0a2; --borda:#3b2e25;
+  --ok:#1f7a44; --erro:#a52a2a; --real:#2a1f18; --ferr:#241f18; --link:#ffb08a;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fundo);color:var(--tinta);font-size:18px;line-height:1.55;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body.apresentacao{font-size:22px}
+[hidden]{display:none !important}
+a{color:var(--link)}
+:focus-visible{outline:3px solid #2b4cb0;outline-offset:2px}
+.envolve{max-width:1180px;margin:0 auto;padding:0 14px 40px}
+.modos{position:fixed;top:10px;right:10px;z-index:60;display:flex;gap:8px}
+.modos button{font-size:.78em;padding:8px 12px;border-radius:99px;border:2px solid var(--acento);
+  background:var(--acento);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.modos button:disabled{opacity:.5;cursor:not-allowed}
+header.topo{background:var(--acento);color:#fff;padding:22px 18px;border-radius:0 0 18px 18px;margin-bottom:14px}
+header.topo h1{margin:0 0 6px;font-size:1.5em;line-height:1.25}
+header.topo p{margin:2px 0;font-size:.9em}
+.hud{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--painel);border:3px solid var(--borda);
+  border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 4px 0 rgba(0,0,0,.07)}
+.hud .caixa{font-weight:700}
+.barra{flex:1;min-width:180px;height:16px;background:var(--borda);border-radius:99px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--acento);transition:width .2s}
+.selos{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+.selo{background:var(--acento);color:#fff;border-radius:99px;padding:4px 12px;font-size:.78em;font-weight:700}
+.selo.vazio{background:var(--borda);color:var(--tinta)}
+.faixa-abas{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:10px 6px 0;
+  background:var(--fundo);border-bottom:3px solid var(--acento);scrollbar-width:thin}
+.aba{flex:0 0 auto;white-space:nowrap;border:3px solid var(--acento);border-bottom:none;border-radius:14px 14px 0 0;
+  background:var(--acento);color:#fff;padding:10px 16px;font-size:.86em;font-weight:700;cursor:pointer;margin-bottom:-3px}
+.aba .num{display:inline-block;background:rgba(255,255,255,.25);border-radius:99px;padding:0 8px;margin-right:6px}
+.aba.ativa{background:var(--painel);color:var(--tinta);border-bottom:3px solid var(--painel);position:relative;z-index:31}
+.aba.ativa .num{background:var(--acento);color:#fff}
+.selo-estudo{display:inline-block;margin-left:8px;background:#2b4cb0;color:#fff;border-radius:99px;padding:1px 9px;font-size:.82em}
+.paineis{background:var(--painel);border:3px solid var(--acento);border-top:none;border-radius:0 0 18px 18px;padding:20px 18px 26px}
+.painel{display:none}
+.painel.ativo{display:block}
+.painel h2{margin:.1em 0 .5em;font-size:1.35em}
+.painel h3{font-size:1.08em;margin:1.2em 0 .5em}
+.painel h4{font-size:1em;margin:.6em 0 .3em}
+.fora{background:var(--ferr);border-left:8px solid #2b4cb0;padding:8px 12px;border-radius:8px;font-size:.9em}
+.missao{background:var(--acento);color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.dupla{grid-template-columns:1fr}}
+.cartao{border:3px solid var(--borda);border-radius:14px;padding:12px 16px;background:var(--painel);
+  box-shadow:0 4px 0 rgba(0,0,0,.07);margin:12px 0}
+.cartao.real{background:var(--real)}
+.cartao.ferr{background:var(--ferr)}
+.cartao ul{margin:.3em 0;padding-left:1.2em}
+.cartao li{margin:.45em 0}
+.demo{border:3px solid var(--acento);border-radius:16px;padding:14px 16px;margin:18px 0;background:var(--painel)}
+.prever{background:#fff4cf;color:#3a2a05;border:3px solid #b45309;border-radius:12px;padding:12px 14px;font-weight:600}
+body.escuro .prever{background:#3b2f10;color:#ffeec2}
+.instrucoes{background:#fff9e6;color:#3a2f0c;border:3px solid #d9a441;border-radius:12px;padding:10px 16px;margin:12px 0}
+body.escuro .instrucoes{background:#2c2513;color:#f6e6bd}
+.instrucoes ol{margin:.3em 0;padding-left:1.3em}
+.legenda{background:#eef3ff;color:#141f3a;border:3px solid #2b4cb0;border-radius:12px;padding:10px 16px;margin:12px 0}
+body.escuro .legenda{background:#171d33;color:#d8e0f7}
+.legenda ul{margin:.3em 0;padding-left:1.2em}
+.palco{border:3px dashed var(--acento);border-radius:14px;padding:14px;background:var(--real);margin:12px 0}
+.btn{background:var(--acento);color:#fff;border:2px solid var(--acento);border-radius:10px;padding:10px 16px;
+  font-size:.92em;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}
+.btn:hover{filter:brightness(1.25)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.tog{background:var(--painel);color:var(--tinta);border:2px solid var(--borda);font-weight:600}
+.btn.tog.on{background:var(--acento);color:#fff;border-color:var(--acento)}
+.btn.peq{font-size:.82em;padding:7px 11px}
+.log{max-height:280px;overflow:auto;border-left:8px solid var(--acento);padding:6px 12px;background:var(--painel);margin-top:10px}
+.msg{border:2px solid var(--borda);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:.94em}
+.msg.ok{border-color:var(--ok)}
+.msg.erro{border-color:var(--erro)}
+.msg.info{border-color:var(--acento)}
+.observa{background:var(--ferr);border:2px dashed var(--suave);border-radius:10px;padding:8px 14px;margin:10px 0;font-size:.92em}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.metrica{border:3px solid var(--borda);border-radius:12px;padding:10px;background:var(--painel);text-align:center}
+.metrica b{display:block;font-size:1.25em}
+.no{border:3px solid var(--borda);border-radius:10px;padding:8px 12px;margin:6px 0;background:var(--painel);font-size:.92em}
+.no.ok{border-color:var(--ok)}
+.no.erro{border-color:var(--erro)}
+.rotulo-slider{display:block;font-weight:600;margin-top:8px;font-size:.92em}
+input[type=range]{width:100%}
+textarea{width:100%;padding:10px;border:2px solid var(--borda);border-radius:10px;background:var(--painel);color:var(--tinta);font-family:inherit;font-size:.95em}
+.quiz{border:3px solid var(--borda);border-radius:16px;padding:14px 16px;margin:18px 0;background:var(--real)}
+.termos{background:#eef3ff;color:#141f3a;border:3px solid #2b4cb0;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.93em}
+body.escuro .termos{background:#171d33;color:#d8e0f7}
+.pergunta{border-top:2px dashed var(--borda);padding-top:12px;margin-top:12px}
+.pergunta:first-of-type{border-top:none}
+.enun{font-weight:600}
+.alts{display:flex;flex-direction:column;gap:8px}
+.alt{text-align:left;background:var(--painel);color:var(--tinta);border:3px solid var(--borda);border-radius:10px;
+  padding:11px 14px;font-size:.95em;font-family:inherit;cursor:pointer}
+.alt:hover:not(:disabled){border-color:var(--acento)}
+.alt:disabled{cursor:not-allowed}
+.alt.certa{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:700}
+.alt.errada{background:var(--erro);color:#fff;border-color:var(--erro)}
+.fb{margin-top:10px;border-radius:10px;padding:10px 14px;font-size:.95em;display:none}
+.fb.ok{display:block;background:var(--painel);border:3px solid var(--ok)}
+.fb.erro{display:block;background:var(--painel);border:3px solid var(--erro)}
+details.aprof,details.roteiro{border:3px solid var(--borda);border-radius:12px;padding:10px 16px;margin:12px 0;background:var(--real)}
+details.roteiro{background:#fff7e6}
+body.escuro details.roteiro{background:#2a2317}
+details.dicio{background:#eef3ff}
+body.escuro details.dicio{background:#171d33}
+details.conceitos{background:#eefaf1}
+body.escuro details.conceitos{background:#152a1e}
+details.buscas{background:#f3f0ff}
+body.escuro details.buscas{background:#201d2e}
+details.mito{background:#fdf2f8}
+body.escuro details.mito{background:#2a1a24}
+summary{cursor:pointer;font-weight:700}
+dt{font-weight:700;margin-top:.6em}
+dd{margin:.15em 0 .4em 0}
+.conceito{border-bottom:2px dashed var(--borda);padding-bottom:10px;margin-bottom:10px}
+.analogia{background:var(--painel);border-left:6px solid #b45309;padding:8px 12px;border-radius:8px}
+.links li{margin:.5em 0}
+.nota{font-size:.85em;color:var(--suave)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.92em}
+th,td{border:2px solid var(--borda);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--acento);color:#fff}
+.chefao{border:4px solid #2b4cb0;border-radius:16px;padding:14px 16px;background:var(--ferr);margin-top:16px}
+.mapa li{margin:.5em 0}
+.cola td:first-child{width:32%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--acento);color:#fff;
+  padding:10px 20px;border-radius:99px;font-weight:700;z-index:80;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.rodape{max-width:1180px;margin:26px auto 0;padding:0 16px 30px;font-size:.82em;color:var(--suave);line-height:1.5}
+.rodape h4{color:var(--tinta);font-size:1.05em;margin:.4em 0 .5em}
+.rodape hr{border:none;border-top:2px solid var(--borda);margin:18px 0}
+.rodape ul{padding-left:1.1em;margin:.3em 0}
+.rodape .contatos div{margin:.25em 0;word-break:break-all}
+body.apresentacao .roteiro{border-color:#2b4cb0}
+@media(max-width:640px){
+  body{font-size:17px}
+  header.topo h1{font-size:1.25em;padding-right:70px}
+  .modos button{font-size:.68em;padding:7px 9px}
+  .painel h2{font-size:1.15em}
+}
+</style>
+</head>
+<body>
+<div class="modos">
+  <button id="btnModo" type="button" aria-pressed="false">🎤 Apresentação</button>
+  <button id="btnEscuro" type="button" aria-pressed="false">🌙 Escuro</button>
+</div>
+
+<header class="topo">
+  <h1>📏 DEVOPS — Aula 9: Métricas de Qualidade e Controle de Progresso</h1>
+  <p>Unidade 4 · Páginas 9 a 33 · Aula interativa offline (arquivo único)</p>
+  <p>Trilha de sala: 30 minutos nas abas 1 a 5 · Abas 6 e 7 para estudo em casa · Revisão com mapa, cola rápida e Chefão</p>
+</header>
+
+<div class="envolve">
+  <div class="hud">
+    <span class="caixa">⭐ XP: <span id="xp">0</span></span>
+    <span class="caixa" id="progTexto">Progresso: 0 de 21 perguntas</span>
+    <span class="barra"><i id="progBarra"></i></span>
+    <span class="selos" id="selos"><span class="selo vazio">Nenhum selo ainda: complete o quiz de uma aba</span></span>
+  </div>
+  <nav class="faixa-abas" id="faixa" role="tablist" aria-label="Abas da aula"></nav>
+  <main class="paineis" id="paineis"></main>
+  <noscript><p style="padding:16px">Esta aula interativa precisa de JavaScript ativado no navegador.</p></noscript>
+</div>
+
+<footer class="rodape">
+  <h4>📋 FICHA TÉCNICA DA AULA</h4>
+  <div>DEVOPS — Aula 9, Unidade 4, págs. 9–33 · Gerado em 25/11/2026 · 7 abas · 21 perguntas · 7 demos · cor #8C3B1B</div>
+  <hr>
+  <h4>🪄 SOBRE O HTMLearning · v2.18-beta.5 (20/11/2026)</h4>
+  <div>Transformar o sumário de qualquer disciplina em uma classe interativa em HTML único e offline, com previsão antes do clique, tentativa e erro guiado e exemplos reais.</div>
+  <ul>
+    <li>O que é: metodologia e arquitetura de prompts que converte sumários em aulas interativas em minutos, com IAs gratuitas.</li>
+    <li>O que entrega: 5 a 7 abas + Revisão, simulações com previsão, quiz com retry sem revelar gabarito, linguagem plana, Modos Apresentação/Leitura.</li>
+    <li>Por que é inclusivo: um único .html leve, 100% offline, roda em PC e celular e viaja em pen drive para escolas desconectadas ou áreas rurais.</li>
+  </ul>
+  <div>Idealizador do projeto: Professor Wellington Dimas da Cruz</div>
+  <div>Apoiadora do projeto: Prof.ª Dr.ª Mariella Berger Andrade (IFES / CEFOR)</div>
+  <div class="contatos">
+    <div><strong>Contatos e links do projeto:</strong></div>
+    <div>E-mail do idealizador: <a href="mailto:cloud.ai-generative@outlook.com">cloud.ai-generative@outlook.com</a></div>
+    <div>Repositório GitHub do idealizador: <a href="https://github.com/cloud-ai-Generative" target="_blank" rel="noopener">https://github.com/cloud-ai-Generative</a></div>
+    <div>Currículo Lattes do idealizador: <a href="https://lattes.cnpq.br/6801791839011321" target="_blank" rel="noopener">https://lattes.cnpq.br/6801791839011321</a></div>
+    <div>Currículo Lattes da apoiadora: <a href="https://lattes.cnpq.br/3929645439848570" target="_blank" rel="noopener">https://lattes.cnpq.br/3929645439848570</a></div>
+    <div>Site oficial do projeto: <a href="https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html" target="_blank" rel="noopener">https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html</a></div>
+  </div>
+  <div>Licença do HTMLearning (metodologia e prompt): <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0 (Creative Commons Atribuição 4.0 Internacional)</a>. O conteúdo da aula pertence ao professor da disciplina.</div>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const AULA_DADOS = {
+  abas:[
+  {
+    id:"aba-1", rotulo:"Por que medir", estudoProprio:false,
+    titulo:"Introdução: medir para decidir, não para enfeitar relatório",
+    missao:"Distinguir métrica de indicador e reconhecer uma medida que não permite decisão nenhuma.",
+    narrativa:"Métrica é um número medido; indicador é um número que muda uma decisão. Um painel bonito cheio de números que ninguém usa para decidir é decoração. A pergunta que abre qualquer trabalho de medição é simples: se este número subir ou descer, o que a gente faz de diferente?",
+    mundoReal:[
+      "O SonarQube (programa que analisa código e aponta defeitos, duplicação e dívida técnica) só se paga quando o time usa o resultado para bloquear uma publicação ou abrir uma tarefa de correção.",
+      "As quatro métricas do DORA (DevOps Research and Assessment, pesquisa sobre desempenho de entrega que virou parte do Google Cloud) ficaram conhecidas porque cada uma aponta uma decisão: publicar mais rápido, encurtar o caminho, reduzir falhas ou restaurar antes."
+    ],
+    ferramentas:[
+      "Painel do time com poucas medidas, cada uma ligada a uma decisão combinada.",
+      "Registro histórico das medidas, para olhar tendência em vez de foto de um dia."
+    ],
+    dicionario:[
+      {termo:"Métrica", def:"Número obtido por medição, como quantidade de defeitos encontrados."},
+      {termo:"Indicador", def:"Métrica com contexto e meta, que aponta uma decisão."},
+      {termo:"Métrica de vaidade", def:"Número que impressiona mas não muda decisão, como total de linhas de código."},
+      {termo:"Linha de base", def:"O valor histórico do próprio time, usado como referência de comparação."},
+      {termo:"Tendência", def:"A direção da medida ao longo do tempo, mais informativa que um ponto isolado."},
+      {termo:"Acionável", def:"Diz-se da medida que, ao mudar, leva a uma ação concreta."},
+      {termo:"DORA (DevOps Research and Assessment)", def:"Conjunto de quatro medidas de entrega: frequência de publicação, tempo da mudança, taxa de falha e tempo de restauração."},
+      {termo:"Contexto", def:"O que estava acontecendo quando o número foi medido: carga, tamanho,complexidade."}
+    ],
+    conceitos:[
+      {titulo:"A pergunta que separa indicador de enfeite",
+       texto:"Antes de medir, complete a frase: se este número passar de tal valor, nós vamos fazer tal coisa. Se não houver resposta, a medida não deveria estar no painel. Isso reduz painéis de trinta números para cinco que realmente governam o trabalho.",
+       analogia:"💡 Painel do carro: cada luz existe porque há uma ação correspondente — parar, abastecer, procurar oficina. Uma luz sem ação só assusta.",
+       exemploReal:"Times que adotaram as medidas do DORA (pesquisa de desempenho de entrega) combinam antes o que farão se o tempo de restauração subir: rever plantão, automatizar reversão, melhorar registros."},
+      {titulo:"Medir muda comportamento, e isso precisa ser planejado",
+       texto:"Toda medida divulgada vira sinal do que a organização valoriza. Se você mede linhas escritas, terá mais linhas; se mede defeitos corrigidos por pessoa, pode ter defeitos criados. Escolher a medida é escolher o comportamento que vai incentivar.",
+       analogia:"💡 Placar de jogo: mude a regra de pontuação e o jeito de jogar muda na hora.",
+       exemploReal:"O caso do Wells Fargo (banco dos Estados Unidos), em que metas de vendas levaram à abertura de contas indevidas, é o exemplo mais citado de como uma meta numérica mal escolhida produz o comportamento errado."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: total de linhas de código escritas no mês é uma medida que permite decidir algo?",
+      passos:[
+        {acao:"Ligue duas medidas que você colocaria no painel do time.", ve:"Cada cartão diz qual decisão aquela medida permite.", significa:"Medida boa vem com ação attached — se não tem ação, não entra."},
+        {acao:"Ligue também o total de linhas de código e o número de reuniões.", ve:"Os cartões aparecem como medidas de vaidade e o contador separa as categorias.", significa:"Número que impressiona não é número que governa."},
+        {acao:"Desligue as de vaidade e leia o resumo do painel.", ve:"Sobram apenas medidas acionáveis.", significa:"Painel pequeno e acionável vale mais que painel grande e bonito."}
+      ]
+    },
+    demo:{
+      tipo:"painel", titulo:"Montando o painel: acionável ou vaidade?",
+      config:{
+        medidas:[
+          {id:"falha", nome:"📉 Taxa de falha de mudança", acionavel:true, inicial:false,
+           decisao:"Se subir, revisar tamanho dos lotes, testes e caminho de reversão antes de publicar."},
+          {id:"restaura", nome:"⏱️ Tempo para restaurar o serviço", acionavel:true, inicial:false,
+           decisao:"Se subir, rever plantão, automatizar reversão e melhorar registros de diagnóstico."},
+          {id:"cobertura", nome:"🧪 Cobertura de testes nas partes críticas", acionavel:true, inicial:false,
+           decisao:"Se cair em módulo crítico, abrir tarefa de teste antes da próxima publicação."},
+          {id:"divida", nome:"🧱 Dívida técnica estimada", acionavel:true, inicial:false,
+           decisao:"Se crescer além do combinado, reservar parte da capacidade do ciclo para pagá-la."},
+          {id:"linhas", nome:"📄 Total de linhas de código escritas", acionavel:false, inicial:false,
+           decisao:"Não aponta decisão: mais linhas pode significar mais complexidade, não mais valor."},
+          {id:"reunioes", nome:"🗓️ Número de reuniões realizadas", acionavel:false, inicial:false,
+           decisao:"Não aponta decisão sobre o produto: mede atividade, não resultado."}
+        ],
+        observa:[
+          "Cada medida acionável vem com a decisão que ela dispara.",
+          "As de vaidade não têm decisão possível escrita — e é esse o teste.",
+          "Um painel útil costuma ter poucas medidas, todas com ação combinada."
+        ]
+      },
+      legenda:[
+        "Acionável = a medida, ao mudar, dispara uma ação combinada.",
+        "Vaidade = número que impressiona mas não muda decisão.",
+        "DORA = quatro medidas de entrega: frequência de publicação, tempo da mudança, taxa de falha e tempo de restauração."
+      ]
+    },
+    termosQuiz:"Métrica = número medido · indicador = métrica com contexto e meta que aponta decisão · métrica de vaidade = número que não muda decisão · linha de base = valor histórico do próprio time · tendência = direção ao longo do tempo · acionável = medida que dispara ação · DORA = quatro medidas de entrega.",
+    quiz:[
+      {q:"O que transforma uma métrica em indicador útil?",
+       alts:[
+         {t:"Estar ligada a uma decisão combinada, com contexto e meta", ok:true, fb:"Se o número mudar e nada for feito diferente, ele não governa nada. A frase se subir X fazemos Y é o teste."},
+         {t:"Ser exibida em um gráfico colorido no painel", ok:false, fb:"Apresentação não cria utilidade. Painel bonito com números sem ação é decoração."},
+         {t:"Ser um número grande o suficiente para impressionar", ok:false, fb:"Tamanho do número não tem relação com utilidade. Total de linhas é grande e não decide nada."}
+       ]},
+      {q:"Qual destas é uma métrica de vaidade típica?",
+       alts:[
+         {t:"Total de linhas de código escritas no mês", ok:true, fb:"Mais linhas pode significar mais complexidade. Não há decisão que se tome com esse número."},
+         {t:"Tempo para restaurar o serviço após incidente", ok:false, fb:"Essa dispara ação: rever plantão, automatizar reversão, melhorar registros. É acionável."},
+         {t:"Taxa de mudanças que causaram incidente", ok:false, fb:"Também dispara ação: lotes menores, mais testes, caminho de volta. É acionável."}
+       ]},
+      {q:"Por que comparar com a própria linha de base antes de comparar com outros times?",
+       alts:[
+         {t:"Porque contexto, tamanho e complexidade diferem entre times", ok:true, fb:"A tendência do próprio time mostra se houve melhora real. Comparação entre contextos diferentes gera conclusão errada."},
+         {t:"Porque outros times nunca divulgam seus números", ok:false, fb:"Muitos divulgam. O problema não é acesso, é comparabilidade de contexto."},
+         {t:"Porque a linha de base é sempre melhor que a média do mercado", ok:false, fb:"Não é questão de melhor ou pior: é a referência que faz a comparação ser justa."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=introdu%C3%A7%C3%A3o+m%C3%A9tricas+de+qualidade+de+software+indicadores"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=introdu%C3%A7%C3%A3o+m%C3%A9tricas+de+qualidade+de+software+indicadores"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=introdu%C3%A7%C3%A3o+m%C3%A9tricas+de+qualidade+de+software+indicadores+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Quanto mais métricas no painel, melhor a gestão do projeto.", verdade:false,
+      explicacao:"Mito. Painel grande dilui atenção e esconde o que importa. O critério é acionabilidade: se o número mudar, existe ação combinada? Poucas medidas com decisão ligada governam melhor que trinta números decorativos."}
+  },
+
+  {
+    id:"aba-2", rotulo:"Principais métricas", estudoProprio:false,
+    titulo:"Principais métricas de qualidade: a conta e o que ela não diz",
+    missao:"Calcular densidade de defeitos, cobertura e taxa de falha de mudança, e dizer o limite de cada uma.",
+    narrativa:"Cada métrica responde uma pergunta e esconde outra. Densidade de defeitos fala de qualidade percebida, mas depende de quanto se testou. Cobertura fala de quanto código foi exercitado, não de quanto foi bem verificado. Taxa de falha de mudança fala do processo de entrega. Saber o limite é tão importante quanto saber a conta.",
+    mundoReal:[
+      "Ferramentas como o SonarQube (programa de análise de código) reportam densidade de defeitos, duplicação e dívida técnica estimada em tempo de correção, e times usam esses números para decidir o que refatorar.",
+      "JaCoCo (ferramenta de cobertura para Java) e coverage.py (ferramenta de cobertura para Python) mostram quais linhas foram executadas pelos testes — o que não garante que o resultado tenha sido verificado."
+    ],
+    ferramentas:[
+      "Análise estática com SonarQube e cobertura com JaCoCo, coverage.py ou Istanbul (para JavaScript).",
+      "Registro de incidentes ligado às mudanças publicadas, para calcular taxa de falha com honestidade."
+    ],
+    dicionario:[
+      {termo:"Densidade de defeitos", def:"Quantidade de defeitos dividida pelo tamanho do software, geralmente por mil linhas de código."},
+      {termo:"KLOC (mil linhas de código)", def:"Unidade de tamanho igual a mil linhas de código."},
+      {termo:"Cobertura de testes", def:"Percentual do código que foi executado durante os testes."},
+      {termo:"Taxa de falha de mudança", def:"Percentual de publicações que causaram incidente ou exigiram correção urgente."},
+      {termo:"Dívida técnica", def:"Trabalho acumulado de atalhos no código, estimado em tempo para corrigir."},
+      {termo:"Complexidade ciclomática", def:"Contagem de caminhos independentes dentro de uma função; quanto maior, mais difícil de testar."},
+      {termo:"Duplicação", def:"Percentual de código repetido, que multiplica o custo de cada correção."},
+      {termo:"Falso senso de segurança", def:"Número bom que não corresponde a qualidade real, como cobertura alta sem verificações."}
+    ],
+    conceitos:[
+      {titulo:"As três contas mais usadas",
+       texto:"Densidade de defeitos = defeitos ÷ tamanho em mil linhas. Em palavras: quantos problemas por pedaço de código. Cobertura = linhas executadas pelos testes ÷ linhas totais × 100. Em palavras: qual fatia do código os testes percorreram. Taxa de falha de mudança = mudanças com incidente ÷ total de mudanças × 100. Em palavras: de cada publicação, quantas deram problema.",
+       analogia:"💡 Reforma: defeitos por metro quadrado, quanto da casa foi inspecionado e quantas entregas voltaram com problema.",
+       exemploReal:"Times que publicam com frequência acompanham a taxa de falha de mudança junto com o tempo de restauração, porque juntas dizem se o processo de entrega está saudável."},
+      {titulo:"O que cada número não diz",
+       texto:"Cobertura alta com testes que não verificam nada é falso senso de segurança: a linha foi percorrida, o resultado não foi conferido. Densidade baixa pode significar poucos testes, não pouco defeito. Taxa de falha baixa pode significar que incidentes não estão sendo registrados. Toda métrica precisa de um par que a equilibre.",
+       analogia:"💡 Inspeção de carro: passar por todos os cômodos da casa não é o mesmo que verificar cada tomada.",
+       exemploReal:"É comum times descobrirem, ao auditar testes, que boa parte da cobertura vinha de testes sem nenhuma verificação de resultado — só executavam o código."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: cobertura de 90% garante que o software tem poucos defeitos?",
+      passos:[
+        {acao:"Mova os controles de defeitos e tamanho e observe a densidade.", ve:"A densidade muda e a faixa se recalcula.", significa:"Densidade depende do tamanho, não só da quantidade de defeitos."},
+        {acao:"Suba a cobertura para o máximo mantendo a densidade alta.", ve:"O aviso de falso senso de segurança aparece.", significa:"Cobertura e defeitos precisam ser lidos juntos."},
+        {acao:"Aumente as mudanças com falha e leia a taxa.", ve:"A taxa sobe e a interpretação muda.", significa:"Essa métrica fala do processo de entrega, não do código."}
+      ]
+    },
+    demo:{
+      tipo:"calculo", titulo:"Calculadora das três métricas",
+      config:{
+        observa:[
+          "Densidade divide defeitos pelo tamanho: mudar o tamanho muda a leitura.",
+          "Cobertura alta com densidade alta dispara o aviso de falso senso de segurança.",
+          "Taxa de falha fala do processo de publicação, não da qualidade do código."
+        ]
+      },
+      legenda:[
+        "Densidade de defeitos = defeitos ÷ KLOC. Em palavras: problemas por mil linhas de código.",
+        "KLOC = mil linhas de código; linhas cobertas = cobertura (%) × total de linhas.",
+        "Cobertura (%) = linhas executadas pelos testes ÷ linhas totais × 100.",
+        "Taxa de falha de mudança (%) = mudanças com falha ÷ total de mudanças × 100.",
+        "Faixas desta demo são de exercício: compare sempre com a linha de base do seu time, não com um número universal."
+      ]
+    },
+    termosQuiz:"Densidade de defeitos = defeitos ÷ tamanho · KLOC = mil linhas de código · cobertura = fatia do código executada pelos testes · taxa de falha de mudança = publicações com incidente ÷ total · dívida técnica = atalhos que cobram tempo depois · complexidade ciclomática = caminhos independentes numa função.",
+    quiz:[
+      {q:"Um módulo tem 20 mil linhas e 24 defeitos registrados. Qual é a densidade?",
+       alts:[
+         {t:"1,2 defeito por mil linhas", ok:true, fb:"Densidade = defeitos ÷ KLOC = 24 ÷ 20 = 1,2. Em palavras: pouco mais de um problema por mil linhas."},
+         {t:"24 defeitos por mil linhas", ok:false, fb:"Isso ignoraria o tamanho. É preciso dividir pelos 20 milhares de linhas, não pelo número de defeitos."},
+         {t:"0,83 defeito por mil linhas", ok:false, fb:"Esse valor sairia de 20 ÷ 24, a divisão invertida. A conta é defeitos dividido pelo tamanho."}
+       ]},
+      {q:"Cobertura de 95% com testes que não verificam resultado. O que isso indica?",
+       alts:[
+         {t:"Falso senso de segurança: o código foi percorrido, não verificado", ok:true, fb:"Cobertura mede execução, não verificação. Sem conferir o resultado, o teste passa mesmo com o comportamento errado."},
+         {t:"Qualidade alta comprovada", ok:false, fb:"Executar linha não é conferir comportamento. O número alto pode convencer sem proteger."},
+         {t:"Que os testes são desnecessários nesse módulo", ok:false, fb:"São necessários justamente testes com verificação. O problema é a qualidade deles, não a existência."}
+       ]},
+      {q:"A taxa de falha de mudança mede o quê?",
+       alts:[
+         {t:"A fatia de publicações que causaram incidente ou correção urgente", ok:true, fb:"É medida do processo de entrega: tamanho do lote, testes, revisão e caminho de volta."},
+         {t:"A quantidade de defeitos por linha de código", ok:false, fb:"Isso é densidade de defeitos. A taxa de falha olha para as publicações, não para o tamanho do código."},
+         {t:"O tempo que o serviço leva para voltar ao ar", ok:false, fb:"Isso é tempo de restauração, outra das medidas de entrega. As duas se complementam, mas não são a mesma."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=m%C3%A9tricas+de+qualidade+de+software+densidade+de+defeitos+cobertura"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=m%C3%A9tricas+de+qualidade+de+software+densidade+de+defeitos+cobertura"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=m%C3%A9tricas+de+qualidade+de+software+densidade+de+defeitos+cobertura+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Cobertura de testes alta garante que o software tem poucos defeitos.", verdade:false,
+      explicacao:"Mito. Cobertura mede quanto do código foi executado pelos testes, não quanto foi verificado. Testes sem conferência de resultado elevam a cobertura sem proteger nada — por isso a métrica precisa ser lida junto com defeitos encontrados e falhas em produção."}
+  },
+
+  {
+    id:"aba-3", rotulo:"Aplicar na avaliação", estudoProprio:false,
+    titulo:"Aplicação: transformar métrica em decisão de liberar ou bloquear",
+    missao:"Configurar um portão de qualidade e decidir sobre uma versão com base nos números medidos.",
+    narrativa:"Métrica que não muda decisão é enfeite. O jeito mais direto de aplicar qualidade é o portão: um conjunto de limites combinados antes, verificado automaticamente a cada versão. Se passou, publica; se não passou, a conversa acontece antes do cliente, não depois.",
+    mundoReal:[
+      "O SonarQube (programa de análise de código) traz o conceito de portão de qualidade: um conjunto de condições que a versão precisa atender para ser considerada apta.",
+      "Esteiras como GitHub Actions e GitLab CI (automações que testam e publicam cada mudança) podem interromper a publicação quando o portão reprova, sem depender de alguém lembrar de conferir."
+    ],
+    ferramentas:[
+      "Portão de qualidade configurado na ferramenta de análise e verificado na esteira.",
+      "Registro das decisões de exceção: quando se libera fora do portão, quem autorizou e por quê."
+    ],
+    dicionario:[
+      {termo:"Portão de qualidade (quality gate)", def:"Conjunto de limites que a versão precisa atender para seguir adiante."},
+      {termo:"Limite (threshold)", def:"O valor combinado a partir do qual a condição reprova."},
+      {termo:"Critério de aceitação", def:"O que precisa estar verdadeiro para considerar o trabalho pronto."},
+      {termo:"Exceção autorizada", def:"Liberação fora do portão, com responsável, motivo e prazo registrados."},
+      {termo:"Regressão", def:"Piora em algo que antes funcionava, geralmente após uma mudança."},
+      {termo:"Comparação entre versões", def:"Olhar a mesma medida em duas versões para ver direção, não valor absoluto."},
+      {termo:"Bloqueio automático", def:"A esteira interrompe a publicação sem depender de conferência manual."},
+      {termo:"Dívida aceita", def:"Parte da dívida que se decide conviver, com registro e prazo de reavaliação."}
+    ],
+    conceitos:[
+      {titulo:"Combinar o limite antes, não depois",
+       texto:"O portão só funciona se os limites forem combinados antes de ver o número da versão. Definir limite depois permite ajustar a régua para passar, e aí o portão vira carimbo. Bons limites nascem da linha de base do time e do risco do produto.",
+       analogia:"💡 Prova com nota de corte definida antes da correção: mudar o corte depois de ver a nota tira o sentido da avaliação.",
+       exemploReal:"Times que adotam portão de qualidade registram exceções com nome e prazo, para que a exceção não vire regra silenciosa."},
+      {titulo:"Avaliar é comparar e decidir, não colecionar nota",
+       texto:"A avaliação útil responde: esta versão está melhor ou pior que a anterior? O que piorou é aceitável para este lançamento? O que fica como dívida com prazo? Um número isolado não responde nada; a comparação com a versão anterior e com a linha de base responde.",
+       analogia:"💡 Exame médico: o valor de hoje importa menos que a comparação com o seu histórico e com o que se espera para o seu caso.",
+       exemploReal:"Em produtos com dado sensível, o portão costuma ser mais rígido em segurança e mais flexível em duplicação de código, porque o risco não é o mesmo."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: uma versão com cobertura alta, mas muitos defeitos por mil linhas, passa no portão?",
+      passos:[
+        {acao:"Deixe os limites iniciais e selecione a versão A.", ve:"Cada critério aparece com passou ou reprovou e a decisão final.", significa:"O portão é a combinação de todos os critérios, não de um só."},
+        {acao:"Selecione a versão B com os mesmos limites.", ve:"A decisão muda para bloquear.", significa:"A régua é a mesma; o que muda é a versão medida."},
+        {acao:"Afrouxe os limites até a versão B passar e leia o aviso.", ve:"O quadro alerta sobre régua ajustada para passar.", significa:"Facilitar o portão não melhora o software, só esconde o problema."}
+      ]
+    },
+    demo:{
+      tipo:"portao", titulo:"Portão de qualidade com limites ajustáveis",
+      config:{
+        versoes:[
+          {nome:"Versão A", cobertura:82, densidade:0.8, falha:12, divida:20},
+          {nome:"Versão B", cobertura:64, densidade:1.6, falha:22, divida:45}
+        ],
+        observa:[
+          "A decisão final exige que todos os critérios passem, não apenas a média deles.",
+          "Os limites são do time; as versões é que são medidas.",
+          "Afrouxar a régua para liberar não muda o software, muda só o relatório."
+        ]
+      },
+      legenda:[
+        "Cobertura mínima (%) = fatia mínima do código que precisa ser exercitada pelos testes.",
+        "Densidade máxima = defeitos por mil linhas de código aceitos.",
+        "Taxa de falha máxima (%) = publicações com incidente aceitas no histórico recente.",
+        "Dívida máxima (dias) = tempo estimado de correção acumulado aceito.",
+        "Valores das versões e faixas são de exercício, para praticar a decisão."
+      ]
+    },
+    termosQuiz:"Portão de qualidade = conjunto de limites para liberar · limite (threshold) = valor a partir do qual reprova · critério de aceitação = o que precisa ser verdadeiro para pronto · exceção autorizada = liberação fora do portão com registro · regressão = piora no que funcionava · dívida aceita = conviver com registro e prazo.",
+    quiz:[
+      {q:"Quando os limites do portão de qualidade devem ser definidos?",
+       alts:[
+         {t:"Antes de medir a versão, com base na linha de base e no risco", ok:true, fb:"Definir depois permite ajustar a régua para passar, e o portão vira carimbo sem valor."},
+         {t:"Depois de ver os números, para calibrar o que é razoável", ok:false, fb:"Calibrar em cima do resultado é mover a trave. A calibração legítima usa histórico, não a versão atual."},
+         {t:"Nunca: o portão deve ser decidido caso a caso por votação", ok:false, fb:"Decisão caso a caso sem régua combinada vira pressão de prazo. Exceção existe, mas registrada e com prazo."}
+       ]},
+      {q:"A versão passou em três critérios e reprovou em um. O que o portão indica?",
+       alts:[
+         {t:"Bloqueio: todos os critérios precisam passar", ok:true, fb:"Portão é combinação, não média. Um critério reprovado pode ser justamente o de maior risco."},
+         {t:"Liberação, porque a maioria passou", ok:false, fb:"Maioria não protege: se o critério reprovado for segurança, o risco continua inteiro."},
+         {t:"Liberação automática se a cobertura estiver alta", ok:false, fb:"Cobertura alta não compensa reprovação em outro critério. Cada um responde uma pergunta diferente."}
+       ]},
+      {q:"A equipe precisa liberar uma versão reprovada por prazo contratual. Qual procedimento é adequado?",
+       alts:[
+         {t:"Registrar exceção com responsável, motivo, risco e prazo de correção", ok:true, fb:"Exceção consciente e registrada é gestão de risco. Exceção silenciosa vira regra e destrói o portão."},
+         {t:"Afrouxar o limite do portão para a versão passar", ok:false, fb:"Isso apaga o problema do relatório sem apagá-lo do software, e ainda contamina as próximas avaliações."},
+         {t:"Publicar sem comentar e corrigir depois, se der tempo", ok:false, fb:"Sem registro não há prazo nem responsável, e a dívida some da vista de quem decide."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=port%C3%A3o+de+qualidade+quality+gate+avalia%C3%A7%C3%A3o+de+software"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=port%C3%A3o+de+qualidade+quality+gate+avalia%C3%A7%C3%A3o+de+software"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=port%C3%A3o+de+qualidade+quality+gate+avalia%C3%A7%C3%A3o+de+software+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Se a versão reprovar no portão, basta ajustar o limite para o valor que ela atingiu.", verdade:false,
+      explicacao:"Mito. Isso move a trave para a bola passar: o relatório fica verde e o software continua igual. O caminho legítimo é corrigir ou registrar exceção com responsável, motivo, risco e prazo."}
+  },
+
+  {
+    id:"aba-4", rotulo:"Desafios e práticas", estudoProprio:false,
+    titulo:"Desafios e melhores práticas: quando a medida vira meta",
+    missao:"Reconhecer o efeito de uma meta mal escolhida e escolher a prática que evita o comportamento errado.",
+    narrativa:"Existe uma frase que resume o problema: quando uma medida vira meta, ela deixa de ser boa medida. As pessoas otimizam o número, não o resultado. O desafio não é medir melhor; é escolher medidas que sejam difíceis de satisfazer sem melhorar de verdade.",
+    mundoReal:[
+      "O Wells Fargo (banco dos Estados Unidos) viveu um escândalo em que metas de vendas levaram funcionários a abrir contas que os clientes não pediram: a meta foi atingida, o resultado foi destruído.",
+      "Times que passaram a medir defeitos corrigidos por pessoa relatam o efeito colateral conhecido: incentivo a registrar e corrigir muitos defeitos pequenos, em vez de evitar que eles existam."
+    ],
+    ferramentas:[
+      "Conjunto equilibrado de medidas: uma de velocidade pareada com uma de qualidade.",
+      "Revisão periódica das próprias metas, para verificar que comportamento elas estão produzindo."
+    ],
+    dicionario:[
+      {termo:"Lei de Goodhart", def:"Quando uma medida vira meta, ela deixa de ser boa medida, porque passa a ser otimizada diretamente."},
+      {termo:"Gamificação da métrica", def:"Atingir o número sem produzir o resultado que ele representava."},
+      {termo:"Medida pareada", def:"Duas medidas que se equilibram, como velocidade e qualidade."},
+      {termo:"Comparação entre times", def:"Uso de números para ranquear equipes, que costuma gerar distorção e esconder problema."},
+      {termo:"Tendência sobre ponto", def:"Olhar a direção ao longo do tempo em vez de uma foto isolada."},
+      {termo:"Métrica de resultado", def:"Mede o efeito para quem usa, como serviço no ar, e não a atividade do time."},
+      {termo:"Segurança psicológica", def:"Ambiente em que reportar problema não gera punição, condição para número honesto."},
+      {termo:"Custo de coletar", def:"O trabalho de medir, que também consome capacidade do time."}
+    ],
+    conceitos:[
+      {titulo:"Pareie velocidade com qualidade",
+       texto:"Medir só entrega incentiva cortar teste; medir só defeito incentiva não publicar. O antídoto é parear: itens entregues com taxa de falha de mudança; cobertura com defeitos escapados; tempo de atravessamento com retrabalho. Cada número segura o outro.",
+       analogia:"💡 Avaliação de restaurante: velocidade da cozinha junto com reclamações dos clientes. Só uma das duas produz o comportamento errado.",
+       exemploReal:"As medidas do DORA são usadas em conjunto justamente por isso: frequência de publicação sozinha incentivaria publicar qualquer coisa; com taxa de falha e tempo de restauração, o conjunto se equilibra."},
+      {titulo:"Número honesto depende de ambiente, não de planilha",
+       texto:"Se reportar problema gera punição, o número chega maquiado. Transparência exige que o time possa mostrar dívida, atraso e incidente sem virar culpado. E medir tem custo: cada medida nova consome tempo que sairia do produto.",
+       analogia:"💡 Termômetro que a pessoa esconde porque tem medo do médico: o problema não é o instrumento.",
+       exemploReal:"O GitLab (plataforma de código) publica relatos de incidentes com foco em processo, não em culpados, o que sustenta a honestidade dos registros que depois viram métrica."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: exigir 100% de cobertura em todo o código melhora a qualidade do produto?",
+      passos:[
+        {acao:"Leia a situação da meta de cobertura total e escolha uma prática.", ve:"A errada fica vermelha com explicação; as outras continuam liberadas.", significa:"Meta absoluta em uma medida só produz distorção."},
+        {acao:"Avance para a situação do ranking de defeitos corrigidos.", ve:"O quadro verde mostra o efeito de incentivar o número errado.", significa:"Lei de Goodhart em ação."},
+        {acao:"Resolva a situação da comparação entre times e leia o resumo.", ve:"A regra comum aparece no fim.", significa:"Parear medidas e olhar tendência é o antídoto."}
+      ]
+    },
+    demo:{
+      tipo:"cenario", titulo:"Três armadilhas de meta e a prática que evita",
+      config:{
+        rodadas:[
+          {situacao:"A direção exige 100% de cobertura de testes em todo o código, incluindo trechos triviais, como prazo de duas semanas.",
+           pergunta:"Qual é a resposta mais adequada do time?",
+           opcoes:[
+             {t:"Propor cobertura mínima nas partes críticas, pareada com defeitos escapados", ok:true, fb:"Meta absoluta em uma medida só leva a testes sem verificação para bater o número. Focar no risco e parear com resultado protege de verdade."},
+             {t:"Escrever testes sem verificação para atingir 100% no prazo", ok:false, fb:"Isso é gamificação pura: o número sobe, a proteção não. É exatamente o comportamento que a Lei de Goodhart descreve."},
+             {t:"Ignorar a meta e não medir cobertura", ok:false, fb:"Abandonar a medida joga fora informação útil. O caminho é negociar a meta com base em risco, não desistir de medir."}
+           ]},
+          {situacao:"A empresa cria um ranking mensal de quem corrige mais defeitos, com premiação para os primeiros lugares.",
+           pergunta:"Qual efeito é mais provável e qual prática corrige?",
+           opcoes:[
+             {t:"Incentivo a criar ou inflar defeitos; corrigir medindo defeitos escapados e prevenção", ok:true, fb:"Quando o número vira meta individual, otimiza-se o número. Medir o que escapa para o cliente e o trabalho de prevenção muda o incentivo."},
+             {t:"Aumento automático da qualidade; manter o ranking", ok:false, fb:"O ranking premia corrigir, não evitar. O incentivo aponta para mais defeitos registrados, não para menos defeitos existindo."},
+             {t:"Nenhum efeito; métricas individuais são sempre neutras", ok:false, fb:"Medida divulgada com prêmio nunca é neutra: ela comunica o que a organização valoriza e molda comportamento."}
+           ]},
+          {situacao:"Dois times são comparados publicamente pelo número de itens entregues no mês, sem considerar tamanho nem complexidade.",
+           pergunta:"Qual prática evita a distorção?",
+           opcoes:[
+             {t:"Comparar cada time com a própria linha de base e parear entrega com qualidade", ok:true, fb:"Contextos diferentes não são comparáveis. Tendência própria mais medida pareada mostra melhora real sem incentivar inflar itens."},
+             {t:"Dividir os itens em tarefas menores para aumentar a contagem", ok:false, fb:"Isso é gamificação: o número sobe e o trabalho é o mesmo. A comparação continua sem sentido."},
+             {t:"Padronizar o tamanho de todos os itens por decreto", ok:false, fb:"Padronização forçada distorce a estimativa e esconde complexidade. O problema é a comparação entre contextos, não a unidade."}
+           ]}
+        ],
+        resumo:"Regra de bolso: pareie medidas (velocidade com qualidade), olhe tendência em vez de ponto, compare o time com ele mesmo e nunca transforme uma medida isolada em meta absoluta. Exemplo real: o caso do Wells Fargo (banco dos Estados Unidos) mostra o custo de uma meta numérica que ignorou o resultado."
+      }
+    },
+    termosQuiz:"Lei de Goodhart = quando a medida vira meta, deixa de ser boa medida · gamificação = bater o número sem produzir o resultado · medida pareada = duas que se equilibram · linha de base = histórico do próprio time · tendência = direção ao longo do tempo · segurança psicológica = poder reportar problema sem punição.",
+    quiz:[
+      {q:"O que descreve a Lei de Goodhart?",
+       alts:[
+         {t:"Quando uma medida vira meta, ela passa a ser otimizada e perde valor como medida", ok:true, fb:"As pessoas otimizam o número, não o resultado. Por isso metas absolutas em uma medida isolada são perigosas."},
+         {t:"Que medir sempre melhora o resultado", ok:false, fb:"Medir muda comportamento, e pode mudar para pior. O efeito depende da medida escolhida."},
+         {t:"Que só métricas financeiras são confiáveis", ok:false, fb:"Não é sobre tipo de métrica, e sim sobre o que acontece quando ela vira alvo."}
+       ]},
+      {q:"Qual é o antídoto mais eficaz contra a distorção de uma métrica de velocidade?",
+       alts:[
+         {t:"Parear com uma métrica de qualidade, como taxa de falha de mudança", ok:true, fb:"Cada número segura o outro: entregar rápido com falha alta deixa de ser vitória."},
+         {t:"Aumentar a meta de velocidade para forçar melhoria", ok:false, fb:"Meta mais alta na mesma medida isolada intensifica a distorção, não a corrige."},
+         {t:"Divulgar o ranking com mais frequência", ok:false, fb:"Mais exposição do número isolado aumenta a pressão para gamificar."}
+       ]},
+      {q:"Por que segurança psicológica é pré-requisito para métrica confiável?",
+       alts:[
+         {t:"Porque sem ela o problema é escondido e o número chega maquiado", ok:true, fb:"Se reportar dívida ou atraso gera punição, o registro deixa de refletir a realidade — e a gestão decide com dado falso."},
+         {t:"Porque assim ninguém precisa registrar incidentes", ok:false, fb:"É o contrário: registra-se mais e melhor, porque não há medo. O registro continua obrigatório."},
+         {t:"Porque ela substitui a necessidade de medir", ok:false, fb:"Ambiente saudável e medição se complementam; um não dispensa o outro."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=lei+de+goodhart+m%C3%A9tricas+de+software+boas+pr%C3%A1ticas"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=lei+de+goodhart+m%C3%A9tricas+de+software+boas+pr%C3%A1ticas"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=lei+de+goodhart+m%C3%A9tricas+de+software+boas+pr%C3%A1ticas+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Comparar times pelo número de itens entregues é uma forma justa de avaliar desempenho.", verdade:false,
+      explicacao:"Mito. Tamanho, complexidade e contexto diferem. A comparação incentiva dividir itens para inflar contagem. O justo é comparar cada time com a própria linha de base e parear entrega com qualidade."}
+  },
+
+  {
+    id:"aba-5", rotulo:"Métricas de progresso", estudoProprio:false,
+    titulo:"Definição de métricas de progresso: prever pelo que já passou",
+    missao:"Calcular previsão de término pela vazão e explicar por que trabalho em progresso alto alonga cada entrega.",
+    narrativa:"Progresso não é quanto se começou, é quanto se terminou. As medidas mais úteis são simples: quantos itens saem por semana (vazão), quanto tempo um item leva do começo ao fim (tempo de atravessamento) e quantos estão abertos ao mesmo tempo (trabalho em progresso). Com elas, a previsão deixa de ser chute.",
+    mundoReal:[
+      "Times que usam quadros como os do Jira ou do Azure DevOps (plataformas de acompanhamento de trabalho) acompanham vazão e tempo de atravessamento para prever datas com base no histórico, não em estimativa otimista.",
+      "O gráfico de burndown (que mostra o trabalho restante caindo ao longo do ciclo) é usado em times de ciclos curtos para tornar visível, ainda no meio do ciclo, se o combinado não vai caber."
+    ],
+    ferramentas:[
+      "Quadro com colunas e registro de data de entrada e saída de cada item.",
+      "Gráficos de burndown, burnup e fluxo cumulativo, gerados pela própria ferramenta de acompanhamento."
+    ],
+    dicionario:[
+      {termo:"Vazão (throughput)", def:"Quantos itens o time conclui por período, por exemplo por semana."},
+      {termo:"Tempo de atravessamento (lead time)", def:"Quanto tempo um item leva do início ao fim dentro do fluxo."},
+      {termo:"Trabalho em progresso (WIP)", def:"Quantos itens estão sendo feitos ao mesmo tempo."},
+      {termo:"Lei de Little", def:"Tempo de atravessamento = trabalho em progresso ÷ vazão."},
+      {termo:"Burndown", def:"Gráfico do trabalho restante ao longo do tempo."},
+      {termo:"Burnup", def:"Gráfico do trabalho concluído e do escopo total, mostrando os dois separados."},
+      {termo:"Escopo variável", def:"Quando novos itens entram no ciclo, mudando o total a entregar."},
+      {termo:"Previsibilidade", def:"Capacidade de acertar prazos com base no histórico do próprio fluxo."}
+    ],
+    conceitos:[
+      {titulo:"A previsão sai da vazão, não do otimismo",
+       texto:"Semanas restantes = itens restantes ÷ vazão. Em palavras: divida o que falta pelo ritmo comprovado do time. Se entram itens novos, o numerador cresce e a data se move — e isso precisa aparecer no relatório, não ser escondido.",
+       analogia:"💡 Viagem: se você percorre 80 quilômetros por hora e faltam 240, chega em três horas, não em duas porque tem pressa.",
+       exemploReal:"Times que trocaram estimativa por histórico de vazão relatam previsões mais estáveis, porque o número vem do que já aconteceu, não do que se deseja."},
+      {titulo:"Começar menos para terminar mais",
+       texto:"Lei de Little: tempo de atravessamento = trabalho em progresso ÷ vazão. Em palavras: com a mesma capacidade, quanto mais coisa aberta, mais tempo cada uma leva. Limitar o trabalho em progresso não reduz a vazão; reduz o tempo de cada entrega e melhora a previsibilidade.",
+       analogia:"💡 Caixa de supermercado atendendo cinco filas ao mesmo tempo: cada cliente espera mais, e o total atendido por hora não aumenta.",
+       exemploReal:"O burnup (gráfico que separa concluído de escopo total) torna visível quando o atraso vem de escopo crescendo, e não de o time estar lento."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: dobrar o número de itens abertos ao mesmo tempo muda a vazão total do time?",
+      passos:[
+        {acao:"Mova o controle de itens restantes e observe a previsão de término.", ve:"As semanas restantes mudam na proporção direta.", significa:"Previsão é divisão simples pelo ritmo comprovado."},
+        {acao:"Aumente a vazão e veja a data se aproximar.", ve:"As semanas caem e a projeção semana a semana muda.", significa:"Aumentar ritmo é o que muda data; pressionar não muda."},
+        {acao:"Aumente o trabalho em progresso mantendo a vazão.", ve:"O tempo de atravessamento sobe e a previsão de término não muda.", significa:"Mais coisa aberta alonga cada entrega sem entregar mais no total."}
+      ]
+    },
+    demo:{
+      tipo:"progresso", titulo:"Previsão de término e efeito do trabalho em progresso",
+      config:{
+        observa:[
+          "A previsão de término depende de itens restantes e vazão, não de trabalho em progresso.",
+          "O tempo de cada entrega depende de trabalho em progresso e vazão (Lei de Little).",
+          "A projeção semana a semana mostra o quanto a data se move quando o ritmo muda."
+        ]
+      },
+      legenda:[
+        "Semanas restantes = itens restantes ÷ vazão (itens por semana). Em palavras: o que falta dividido pelo ritmo.",
+        "Tempo de atravessamento = trabalho em progresso ÷ vazão (Lei de Little). Em palavras: mais coisa aberta, mais tempo por item.",
+        "Burndown = trabalho restante ao longo do tempo; burnup = concluído e escopo total separados.",
+        "Valores desta demo são de exercício, com vazão constante para isolar o efeito de cada variável."
+      ]
+    },
+    termosQuiz:"Vazão (throughput) = itens concluídos por período · tempo de atravessamento (lead time) = dias do começo ao fim · trabalho em progresso (WIP) = itens abertos ao mesmo tempo · Lei de Little = tempo = WIP ÷ vazão · burndown = trabalho restante · burnup = concluído e escopo separados.",
+    quiz:[
+      {q:"Faltam 60 itens e o time conclui 8 por semana. Qual é a previsão de término?",
+       alts:[
+         {t:"Cerca de 7,5 semanas", ok:true, fb:"Semanas = itens restantes ÷ vazão = 60 ÷ 8 = 7,5. Em palavras: o que falta dividido pelo ritmo comprovado."},
+         {t:"Cerca de 8 semanas exatas, sempre arredondando para cima", ok:false, fb:"Arredondar pode ser prudente no comunicado, mas a conta é 7,5. O valor exato importa para comparar cenários."},
+         {t:"Depende do número de itens em progresso", ok:false, fb:"Trabalho em progresso afeta o tempo de cada item, não o total concluído por semana. A previsão usa vazão."}
+       ]},
+      {q:"O time dobra o trabalho em progresso mantendo a mesma vazão. O que acontece?",
+       alts:[
+         {t:"Cada item demora mais, e o total entregue por semana não muda", ok:true, fb:"Lei de Little: tempo = WIP ÷ vazão. Dobrar o numerador dobra o tempo de cada entrega, sem criar capacidade."},
+         {t:"O time entrega o dobro, porque está trabalhando em mais coisas", ok:false, fb:"Capacidade é a mesma; dividir atenção não cria tempo. É o caixa atendendo cinco filas."},
+         {t:"A previsão de término fica mais curta", ok:false, fb:"A previsão usa itens restantes e vazão, que não mudaram. Só o tempo de cada item piora."}
+       ]},
+      {q:"O gráfico mostra que o concluído cresce bem, mas o restante não cai. Qual é a explicação mais provável?",
+       alts:[
+         {t:"O escopo está crescendo na mesma velocidade da entrega", ok:true, fb:"É por isso que o burnup separa concluído de escopo total: ele revela entrada de trabalho novo, que o burndown esconde."},
+         {t:"O time está parado", ok:false, fb:"O concluído está crescendo, então há entrega. O que cresce junto é o escopo."},
+         {t:"A ferramenta está com defeito de cálculo", ok:false, fb:"Antes de suspeitar da ferramenta, olhe o escopo: entrada de itens novos é a causa comum desse desenho."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=m%C3%A9tricas+de+progresso+vaz%C3%A3o+lead+time+burndown+lei+de+little"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=m%C3%A9tricas+de+progresso+vaz%C3%A3o+lead+time+burndown+lei+de+little"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=m%C3%A9tricas+de+progresso+vaz%C3%A3o+lead+time+burndown+lei+de+little+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Percentual de tarefas iniciadas é uma boa medida de progresso.", verdade:false,
+      explicacao:"Mito. Começar não entrega valor. A medida útil é o que foi concluído e aceito, acompanhada da vazão e do tempo de atravessamento. Muito trabalho iniciado e pouco concluído é justamente o sintoma de trabalho em progresso alto demais."}
+  },
+
+  {
+    id:"aba-6", rotulo:"Ferramentas e controle", estudoProprio:true,
+    titulo:"Ferramentas de monitoramento e técnicas de controle do projeto",
+    missao:"Escolher ferramenta e técnica de controle adequadas a cada situação de desvio.",
+    narrativa:"Ferramenta mostra; técnica corrige. Um painel integrado revela o desvio cedo, mas não decide o que fazer com ele. As técnicas de controle — replanejar pela vazão, controlar escopo, tratar risco, limitar trabalho em progresso — são o que transforma o número em ação.",
+    mundoReal:[
+      "O Jira e o Azure DevOps (plataformas de acompanhamento) geram burndown, burnup e relatórios de fluxo a partir do próprio quadro; planilha paralela quase sempre diverge do quadro e atrasa a percepção do desvio.",
+      "O SonarQube (análise de código) e o Grafana (programa que desenha painéis) cobrem o lado qualidade e operação, e podem ser ligados ao quadro para que o desvio técnico apareça junto do desvio de prazo."
+    ],
+    ferramentas:[
+      "Quadro integrado com relatórios: Jira, Azure DevOps, GitLab ou Linear (ferramenta de acompanhamento de times de produto).",
+      "Painéis de qualidade e operação: SonarQube, Grafana e Prometheus (programa que coleta medidas).",
+      "Índices de valor agregado quando o contrato exige: SPI (índice de desempenho de prazo) e CPI (índice de desempenho de custo)."
+    ],
+    dicionario:[
+      {termo:"Ponto de controle (milestone)", def:"Marco combinado para verificar se o projeto está no caminho."},
+      {termo:"Controle de escopo", def:"Procedimento para decidir o que entra e o que sai do combinado."},
+      {termo:"Replanejamento por vazão", def:"Recalcular data com o ritmo comprovado, em vez de manter a data wishful."},
+      {termo:"Valor agregado (EVM)", def:"Método que compara o que foi entregue com o que estava planejado e com o que foi gasto."},
+      {termo:"SPI (Schedule Performance Index; Índice de Desempenho de Prazo)", def:"Valor agregado ÷ valor planejado; abaixo de 1 indica atraso."},
+      {termo:"CPI (Cost Performance Index; Índice de Desempenho de Custo)", def:"Valor agregado ÷ custo real; abaixo de 1 indica gasto acima do entregue."},
+      {termo:"Limite de trabalho em progresso", def:"Teto de itens simultâneos, técnica que reduz tempo de entrega."},
+      {termo:"Ação corretiva", def:"Mudança concreta decidida a partir do desvio observado."}
+    ],
+    conceitos:[
+      {titulo:"Ferramenta boa é a que o time alimenta",
+       texto:"O valor está na integração: cartão ligado à mudança no código, esteira avisando o quadro, incidente abrindo tarefa. Se o time mantém planilha paralela, existem duas verdades e o desvio aparece tarde. Escolha a ferramenta que entra na rotina, não a que tem mais relatórios.",
+       analogia:"💡 Prontuário do paciente: se cada setor anota em um caderno próprio, ninguém sabe o quadro completo.",
+       exemploReal:"Times que ligam o quadro ao repositório conseguem responder o que entrou no ar e o que ainda falta sem arqueologia de conversas."},
+      {titulo:"Desvio se corrige com técnica, não com pressão",
+       texto:"Atraso se trata replanejando pela vazão ou reduzindo escopo; estouro de custo se trata cortando escopo ou renegociando; risco se trata com resposta definida e dono. Aumentar pressão sem mudar variável nenhuma só produz hora extra e queda de qualidade.",
+       analogia:"💡 Viagem atrasada: ou se aceita chegar mais tarde, ou se encurta o trajeto. Gritar com o motorista não muda a distância.",
+       exemploReal:"Em contratos que exigem valor agregado, SPI e CPI abaixo de 1 disparam ação corretiva formal — e a ação é sobre escopo, ritmo ou custo, não sobre cobrança moral do time."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: um projeto com SPI de 0,8 precisa de mais horas de trabalho ou de replanejamento?",
+      passos:[
+        {acao:"Leia a situação do time distribuído com planilha paralela e escolha uma opção.", ve:"A errada fica vermelha com explicação; as outras continuam liberadas.", significa:"Duas fontes de verdade atrasam a percepção do desvio."},
+        {acao:"Avance para a situação do atraso com escopo fixo.", ve:"O quadro verde mostra a técnica de controle adequada.", significa:"Replanejar pela vazão ou negociar escopo, não pressionar."},
+        {acao:"Resolva a situação do desvio de custo e leia o resumo.", ve:"A regra comum aparece no fim.", significa:"Todo desvio pede ação sobre uma variável real."}
+      ]
+    },
+    demo:{
+      tipo:"cenario", titulo:"Qual ferramenta e qual técnica para cada desvio?",
+      config:{
+        rodadas:[
+          {situacao:"Time distribuído em três cidades acompanha o trabalho em um quadro, mas cada líder mantém uma planilha própria com datas diferentes.",
+           pergunta:"Qual é a correção mais adequada?",
+           opcoes:[
+             {t:"Adotar o quadro integrado como fonte única, com relatórios gerados dele", ok:true, fb:"Uma verdade só, alimentada por todos. Planilha paralela diverge e faz o desvio aparecer tarde demais para corrigir barato."},
+             {t:"Manter as planilhas e pedir mais reuniões de alinhamento", ok:false, fb:"Reunião sobre dado divergente consome tempo e não resolve a causa: continuam existindo duas verdades."},
+             {t:"Centralizar tudo na planilha de um dos líderes", ok:false, fb:"Troca qual é a fonte, mas mantém o problema: fora do fluxo do time, ela envelhece e ninguém a alimenta direito."}
+           ]},
+          {situacao:"Faltam quatro semanas para a data combinada, a vazão histórica é de 8 itens por semana e restam 60 itens de escopo fixo.",
+           pergunta:"Qual técnica de controle se aplica?",
+           opcoes:[
+             {t:"Replanejar pela vazão e negociar escopo ou data com o patrocinador", ok:true, fb:"A conta é 60 ÷ 8 = 7,5 semanas. Com quatro semanas, ou entra menos escopo, ou a data se move. Número não se resolve com pressão."},
+             {t:"Exigir horas extras até a data e manter o escopo", ok:false, fb:"Hora extra sustentada derruba qualidade e aumenta retrabalho, piorando a vazão. É a variável errada para mexer."},
+             {t:"Adicionar pessoas ao time para dobrar a vazão imediatamente", ok:false, fb:"Gente nova consome tempo de quem já está produzindo e leva semanas para render. Não dobra vazão no curto prazo."}
+           ]},
+          {situacao:"O contrato exige valor agregado. O valor planejado até aqui era 100, o valor agregado é 80 e o custo real foi 100.",
+           pergunta:"Como ler os índices e o que fazer?",
+           opcoes:[
+             {t:"SPI 0,8 e CPI 0,8: atraso e custo acima do entregue; ação sobre escopo, ritmo ou custo", ok:true, fb:"SPI = 80 ÷ 100 = 0,8 e CPI = 80 ÷ 100 = 0,8. Os dois abaixo de 1 pedem ação corretiva formal sobre variáveis reais."},
+             {t:"SPI 1,25 e CPI 1,0: projeto adiantado e no orçamento", ok:false, fb:"A divisão é valor agregado sobre planejado e sobre custo real, não o contrário. Inverter produz leitura otimista falsa."},
+             {t:"Índices não se aplicam a software; ignorar e seguir", ok:false, fb:"Se o contrato exige, o índice é obrigação. E mesmo fora de contrato, ele revela desvio cedo."}
+           ]}
+        ],
+        resumo:"Regra de bolso: ferramenta integrada e alimentada pelo time revela o desvio; técnica de controle corrige mexendo em variável real — escopo, ritmo, custo ou risco. SPI e CPI = valor agregado ÷ planejado e ÷ custo real; abaixo de 1, ação corretiva."
+      }
+    },
+    termosQuiz:"Ponto de controle (milestone) = marco de verificação · controle de escopo = decidir o que entra e sai · replanejamento por vazão = recalcular data pelo ritmo real · SPI = valor agregado ÷ planejado · CPI = valor agregado ÷ custo real · ação corretiva = mudança concreta a partir do desvio.",
+    quiz:[
+      {q:"SPI de 0,8 significa o quê?",
+       alts:[
+         {t:"Foi entregue 80% do que estava planejado para este momento", ok:true, fb:"SPI = valor agregado ÷ valor planejado. Abaixo de 1 indica atraso em relação ao plano."},
+         {t:"O projeto está 80% concluído no total", ok:false, fb:"O índice compara com o planejado até agora, não com o total do projeto. São referências diferentes."},
+         {t:"O custo está 20% abaixo do previsto", ok:false, fb:"Custo é o CPI, outro índice. SPI trata de prazo e escopo entregue."}
+       ]},
+      {q:"Time com planilha paralela ao quadro. Qual é o principal prejuízo?",
+       alts:[
+         {t:"Duas fontes de verdade que divergem e atrasam a percepção do desvio", ok:true, fb:"Quando o desvio aparece tarde, corrigir custa mais caro. Fonte única alimentada no fluxo é o antídoto."},
+         {t:"Excesso de armazenamento em disco", ok:false, fb:"Custo de arquivo é irrelevante aqui. O problema é decisão tomada com dado divergente."},
+         {t:"Falta de gráficos coloridos", ok:false, fb:"Estética não é o problema; confiabilidade e atualidade do dado são."}
+       ]},
+      {q:"Projeto atrasado com escopo fixo e data fixa. Qual variável pode ser mexida de forma realista no curto prazo?",
+       alts:[
+         {t:"Nenhuma das três sem negociação: é preciso renegociar escopo, data ou custo", ok:true, fb:"Com escopo, data e capacidade travados, não há solução mágica. A conversa honesta com o patrocinador é a técnica de controle."},
+         {t:"Aumentar a pressão sobre o time", ok:false, fb:"Pressão não é variável de projeto. Produz hora extra, queda de qualidade e mais retrabalho."},
+         {t:"Reduzir os testes para caber na data", ok:false, fb:"Isso transfere o custo para depois, em incidente e retrabalho, e costuma sair mais caro que renegociar."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=ferramentas+de+monitoramento+de+projetos+t%C3%A9cnicas+de+controle+valor+agregado"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=ferramentas+de+monitoramento+de+projetos+t%C3%A9cnicas+de+controle+valor+agregado"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=ferramentas+de+monitoramento+de+projetos+t%C3%A9cnicas+de+controle+valor+agregado+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Adicionar pessoas a um projeto atrasado resolve o atraso rapidamente.", verdade:false,
+      explicacao:"Mito. Gente nova consome tempo de quem já produz e leva semanas para render; em prazo curto, pode piorar a vazão. As alavancas reais são escopo, data, custo e risco — e todas exigem negociação explícita."}
+  },
+
+  {
+    id:"aba-7", rotulo:"Relatórios e transparência", estudoProprio:true,
+    titulo:"Análise de desempenho, relatórios e a importância da transparência",
+    missao:"Montar um relatório adequado ao público e explicar o custo de esconder um problema已知.",
+    narrativa:"Relatório não é despejo de número: é resposta a uma pergunta de quem lê. O time quer saber onde está o gargalo; a gestão quer saber se a data e o risco mudaram; o cliente quer saber o que recebe e quando. Transparência é mostrar o problema conhecido junto com o plano — não é pessimismo, é previsibilidade.",
+    mundoReal:[
+      "O GitLab (plataforma de código) publica relatos de incidentes com linha do tempo e ações, um exemplo de transparência que sustenta confiança em vez de destruí-la.",
+      "O relatório verde melancia — verde por fora, vermelho por dentro — é o apelido conhecido para o status que esconde problema até ele virar surpresa impossível de corrigir a tempo."
+    ],
+    ferramentas:[
+      "Painel único com tendência, não foto: burndown ou burnup, vazão, tempo de atravessamento e qualidade.",
+      "Registro de riscos e dívidas com dono e prazo, anexado ao relatório de status."
+    ],
+    dicionario:[
+      {termo:"Relatório verde melancia", def:"Status que parece verde por fora mas está vermelho por dentro."},
+      {termo:"Público do relatório", def:"Quem vai ler e qual decisão precisa tomar: time, gestão ou cliente."},
+      {termo:"Tendência", def:"Direção da medida ao longo do tempo, base de qualquer análise honesta."},
+      {termo:"Dívida visível", def:"Trabalho pendente conhecido, mostrado com dono e prazo em vez de escondido."},
+      {termo:"Plano de recuperação", def:"O que será feito sobre o desvio, com responsável e data."},
+      {termo:"Surpresa tardia", def:"Problema conhecido que só é revelado quando não há mais tempo de agir."},
+      {termo:"Narrativa do número", def:"Explicação do contexto que fez o número ser o que é."},
+      {termo:"Transparência", def:"Mostrar o que se sabe, inclusive o que é ruim, no momento em que se sabe."}
+    ],
+    conceitos:[
+      {titulo:"Cada público tem uma pergunta diferente",
+       texto:"O time pergunta onde o fluxo trava; a gestão pergunta se data, custo e risco mudaram; o cliente pergunta o que recebe e quando. O mesmo dado bruto vira três relatórios diferentes. Despejar o painel inteiro para todos não é transparência, é transferência de trabalho de interpretação.",
+       analogia:"💡 Boletim escolar: para o aluno, o detalhe da matéria; para a família, o quadro geral e o que fazer em casa.",
+       exemploReal:"Relatórios de status eficazes trazem três linhas: onde estamos, o que mudou desde o último relato e o que precisamos de decisão."},
+      {titulo:"Esconder problema é transferir custo para o futuro",
+       texto:"O problema conhecido e não relatado não desaparece: cresce e chega quando não há mais opções. Mostrar cedo, com plano, custa desconforto; mostrar tarde custa credibilidade e dinheiro. Transparência é o que permite ao patrocinador decidir a tempo.",
+       analogia:"💡 Vazamento escondido atrás do armário: quanto mais tempo calado, maior a reforma.",
+       exemploReal:"O relato público de incidentes do GitLab (plataforma de código) mostra que expor o problema com linha do tempo e ações fortalece a confiança de quem usa o serviço."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: esconder um atraso conhecido no relatório de status protege a confiança do cliente?",
+      passos:[
+        {acao:"Escolha o público gestão e ligue a opção de esconder o problema.", ve:"O relatório fica verde e o aviso de surpresa tardia aparece.", significa:"Verde melancia: o número mente e o custo cresce."},
+        {acao:"Desligue esconder e ligue dívida visível e tendência.", ve:"O relatório passa a mostrar o desvio com plano, e a confiança sobe.", significa:"Transparência com plano é o que sustenta previsibilidade."},
+        {acao:"Troque o público para time e depois cliente.", ve:"O texto do relatório muda de foco.", significa:"Mesmo dado, perguntas diferentes."}
+      ]
+    },
+    demo:{
+      tipo:"relatorio", titulo:"Gerador de relatório por público",
+      config:{
+        publicos:[
+          {id:"time", nome:"👩‍💻 Time", pergunta:"Onde o fluxo está travando e o que fazer nesta semana?"},
+          {id:"gestao", nome:"📊 Gestão", pergunta:"Data, custo e risco mudaram? Preciso decidir algo?"},
+          {id:"cliente", nome:"🤝 Cliente", pergunta:"O que eu recebo, quando recebo e o que muda para mim?"}
+        ],
+        observa:[
+          "O texto muda conforme o público, mas o dado bruto é o mesmo.",
+          "Esconder o problema deixa o relatório verde e cria surpresa tardia.",
+          "Mostrar dívida com dono e prazo aumenta confiança em vez de reduzir."
+        ]
+      },
+      legenda:[
+        "Verde melancia = status verde por fora e vermelho por dentro.",
+        "Tendência = direção ao longo do tempo, não foto de um dia.",
+        "Dívida visível = pendência conhecida com dono e prazo declarados.",
+        "O índice de confiança desta demo é um modelo de exercício, não medida real."
+      ]
+    },
+    termosQuiz:"Verde melancia = status que esconde problema · público do relatório = quem lê e qual decisão toma · tendência = direção ao longo do tempo · dívida visível = pendência com dono e prazo · plano de recuperação = o que fazer sobre o desvio · transparência = mostrar o que se sabe quando se sabe.",
+    quiz:[
+      {q:"O que caracteriza um relatório verde melancia?",
+       alts:[
+         {t:"Status aparentemente verde que esconde problemas conhecidos", ok:true, fb:"Verde por fora, vermelho por dentro. O problema chega depois, quando não há mais tempo de agir barato."},
+         {t:"Relatório com muitos gráficos verdes por opção de cor", ok:false, fb:"Não é questão de paleta, e sim de conteúdo: o status não reflete a realidade conhecida."},
+         {t:"Relatório pessimista que só mostra problema", ok:false, fb:"É o oposto: o verde melancia esconde o problema. Transparência é mostrar o ruim com plano."}
+       ]},
+      {q:"Por que o mesmo dado vira relatórios diferentes para time, gestão e cliente?",
+       alts:[
+         {t:"Porque cada público tem uma pergunta e uma decisão diferentes", ok:true, fb:"Time quer gargalo, gestão quer data e risco, cliente quer o que recebe. Despejar tudo para todos transfere o trabalho de interpretar."},
+         {t:"Porque é preciso esconder informação de alguns públicos", ok:false, fb:"Adequar foco não é esconder. O dado relevante para a decisão de cada um é que muda de lugar."},
+         {t:"Porque os números devem ser diferentes para cada público", ok:false, fb:"O dado bruto é o mesmo e precisa ser consistente. O que muda é o recorte e a narrativa."}
+       ]},
+      {q:"Qual é o efeito de relatar cedo um atraso conhecido, junto com plano de recuperação?",
+       alts:[
+         {t:"Permite decisão a tempo e sustenta confiança", ok:true, fb:"O patrocinador pode ajustar escopo, data ou custo enquanto ainda há opções. Esconder transfere o custo para o pior momento."},
+         {t:"Destrói a confiança imediatamente", ok:false, fb:"O que destrói confiança é a surpresa tardia. Relato cedo com plano é o que a constrói, como nos relatos públicos do GitLab."},
+         {t:"Não faz diferença, porque o atraso já aconteceu", ok:false, fb:"Faz toda a diferença: com tempo há opções; sem tempo, só resta aceitar o prejuízo."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=relat%C3%B3rios+de+desempenho+de+projeto+transpar%C3%AAncia+status+verde+melancia"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=relat%C3%B3rios+de+desempenho+de+projeto+transpar%C3%AAncia+status+verde+melancia"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=relat%C3%B3rios+de+desempenho+de+projeto+transpar%C3%AAncia+status+verde+melancia+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Mostrar problemas no relatório de status faz o time parecer incompetente.", verdade:false,
+      explicacao:"Mito. O que gera desconfiança é a surpresa tardia. Mostrar o desvio cedo, com causa e plano, é sinal de controle — e é o que permite ao patrocinador decidir enquanto ainda há opções."}
+  }
+  ],
+  revisao:{
+    mapa:[
+      "1. Por que medir — métrica vira indicador quando aponta decisão; vaidade não governa nada (termos na cola rápida).",
+      "2. Principais métricas — densidade, cobertura e taxa de falha, cada uma com sua conta e seu limite (na cola rápida).",
+      "3. Aplicar na avaliação — portão de qualidade com limites combinados antes; exceção registrada, nunca régua movida.",
+      "4. Desafios e práticas — quando a medida vira meta, ela é otimizada; parear medidas é o antídoto.",
+      "5. Métricas de progresso — previsão sai da vazão; trabalho em progresso alto alonga cada entrega (na cola rápida).",
+      "6. Ferramentas e controle (aba de estudo em casa) — ferramenta revela o desvio, técnica corrige variável real (na cola rápida).",
+      "7. Relatórios e transparência (aba de estudo em casa) — cada público tem uma pergunta; esconder problema transfere custo para o futuro.",
+      "Fio condutor: medir para decidir, decidir com contexto e contar a verdade a tempo — o resto é painel bonito."
+    ],
+    cola:[
+      {termo:"Métrica e indicador", linha:"Número medido; e número que aponta decisão."},
+      {termo:"Métrica de vaidade", linha:"Impressiona mas não muda decisão."},
+      {termo:"Linha de base", linha:"Histórico do próprio time como referência."},
+      {termo:"Tendência", linha:"Direção ao longo do tempo, não foto de um dia."},
+      {termo:"Acionável", linha:"Medida que dispara ação combinada."},
+      {termo:"DORA", linha:"Frequência de publicação, tempo da mudança, taxa de falha e tempo de restauração."},
+      {termo:"Densidade de defeitos", linha:"Defeitos ÷ mil linhas de código."},
+      {termo:"KLOC", linha:"Mil linhas de código."},
+      {termo:"Cobertura de testes", linha:"Fatia do código executada pelos testes; não garante verificação."},
+      {termo:"Taxa de falha de mudança", linha:"Publicações com incidente ÷ total de publicações."},
+      {termo:"Dívida técnica", linha:"Atalhos no código que cobram tempo depois."},
+      {termo:"Complexidade ciclomática", linha:"Caminhos independentes numa função."},
+      {termo:"Portão de qualidade", linha:"Limites combinados antes, verificados a cada versão."},
+      {termo:"Exceção autorizada", linha:"Liberação fora do portão com dono, motivo e prazo."},
+      {termo:"Lei de Goodhart", linha:"Medida que vira meta deixa de ser boa medida."},
+      {termo:"Medida pareada", linha:"Velocidade junto com qualidade, uma segurando a outra."},
+      {termo:"Segurança psicológica", linha:"Poder reportar problema sem punição."},
+      {termo:"Vazão (throughput)", linha:"Itens concluídos por período."},
+      {termo:"Tempo de atravessamento", linha:"Tempo do começo ao fim de um item."},
+      {termo:"Trabalho em progresso (WIP)", linha:"Itens abertos ao mesmo tempo."},
+      {termo:"Lei de Little", linha:"Tempo de atravessamento = WIP ÷ vazão."},
+      {termo:"Previsão de término", linha:"Itens restantes ÷ vazão."},
+      {termo:"Burndown e burnup", linha:"Restante ao longo do tempo; concluído e escopo separados."},
+      {termo:"Ponto de controle", linha:"Marco combinado para verificar o caminho."},
+      {termo:"Controle de escopo", linha:"Procedimento para decidir o que entra e sai."},
+      {termo:"SPI e CPI", linha:"Valor agregado ÷ planejado; e ÷ custo real. Abaixo de 1, desvio."},
+      {termo:"Ação corretiva", linha:"Mudança concreta sobre escopo, ritmo, custo ou risco."},
+      {termo:"Verde melancia", linha:"Status verde por fora, vermelho por dentro."},
+      {termo:"Dívida visível", linha:"Pendência conhecida com dono e prazo declarados."},
+      {termo:"Plano de recuperação", linha:"O que fazer sobre o desvio, com responsável e data."},
+      {termo:"Transparência", linha:"Mostrar o que se sabe no momento em que se sabe."}
+    ],
+    desafio:"🐉 CHEFÃO — Um time de doze pessoas mantém um serviço de comércio eletrônico e vai apresentar o trimestre para a direção. Os dados: 20 mil linhas no módulo crítico com 24 defeitos registrados, cobertura de 95% com testes sem verificação, 40 publicações das quais 8 causaram incidente, 60 itens restantes com vazão de 8 por semana e quatro semanas até a data combinada. Entregue uma frase por item: (1) quais dessas medidas são acionáveis e qual decisão cada uma dispara (na cola rápida); (2) calcule densidade e taxa de falha e diga o que a cobertura alta não garante (as contas estão na cola rápida); (3) proponha um portão de qualidade com limites e diga o que fazer se a versão reprovar (na cola rápida); (4) explique por que criar ranking de defeitos corrigidos pioraria o cenário (na cola rápida); (5) calcule a previsão de término e diga quais variáveis podem ser negociadas (na cola rápida); (6) escreva as três linhas do relatório para a direção, sem verde melancia (na cola rápida). Justifique com um caso real análogo: o Wells Fargo (banco dos Estados Unidos com escândalo de metas de vendas), o relato público de incidentes do GitLab (plataforma de código) ou as quatro medidas do DORA (pesquisa de desempenho de entrega)."
+  }
+};
+
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+var num=function(n){return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3});};
+var ABAS=AULA_DADOS.abas;
+var IDS=ABAS.map(function(a){return a.id;}).concat(['revisao']);
+var acertos={},selos=[],xpTotal=0,toastT=null;
+ABAS.forEach(function(a){acertos[a.id]=[false,false,false];});
+var TOTAL=ABAS.length*3;
+
+function embaralhar(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;if(toastT){clearTimeout(toastT);}toastT=setTimeout(function(){t.hidden=true;},1900);}
+function xp(n){xpTotal+=n;$('xp').textContent=num(xpTotal);toast('+'+n+' XP');}
+
+/* ---------- RENDER ---------- */
+function painelAba(aba,i){
+  var cfg=aba.demo,passos=aba.roteiroDemo.passos,h='';
+  h+='<section class="painel" id="'+aba.id+'" role="tabpanel" aria-labelledby="tab-'+aba.id+'" tabindex="0" hidden>';
+  h+='<h2>'+(i+1)+'. '+esc(aba.titulo)+'</h2>';
+  if(aba.estudoProprio){h+='<p class="fora">🏠 Aba de estudo em casa: fica fora dos 30 minutos de sala, mas conta para XP, selos e Chefão.</p>';}
+  h+='<div class="missao"><strong>🎯 Missão:</strong> '+esc(aba.missao)+'</div>';
+  h+='<p>'+esc(aba.narrativa)+'</p>';
+  h+='<div class="dupla"><div class="cartao real"><h3>🌍 No mundo real</h3><ul>'+aba.mundoReal.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+  h+='<div class="cartao ferr"><h3>🧰 Ferramentas usadas no mercado</h3><ul>'+aba.ferramentas.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div></div>';
+  h+='<section class="demo"><h3>🧪 Demo: '+esc(cfg.titulo)+'</h3>';
+  h+='<div class="prever">🔮 '+esc(aba.roteiroDemo.passo0)+'</div>';
+  h+='<div class="instrucoes"><h4>📋 INSTRUÇÕES PASSO A PASSO</h4><ol>'+passos.map(function(p){return '<li>'+esc(p.acao)+'</li>';}).join('')+'</ol></div>';
+  if(cfg.legenda){h+='<div class="legenda"><strong>🔑 Legenda:</strong><ul>'+cfg.legenda.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';}
+  h+='<div class="palco" id="palco-'+aba.id+'"></div>';
+  h+='<div><button class="btn" type="button" id="reset-'+aba.id+'">🔄 Reiniciar demo</button></div>';
+  h+='<div class="log" id="log-'+aba.id+'" aria-live="polite" aria-label="Resultado da demo"></div>';
+  h+='<details class="roteiro"><summary>🎤 Roteiro do apresentador</summary><p><strong>Passo 0:</strong> '+esc(aba.roteiroDemo.passo0)+'</p><ol>'+passos.map(function(p){return '<li><strong>'+esc(p.acao)+'</strong><br>Você vê: '+esc(p.ve)+'<br>Significa: '+esc(p.significa)+'</li>';}).join('')+'</ol></details></section>';
+  h+='<section class="quiz"><h3>🧠 Quiz da aba</h3><div class="termos">🔑 <strong>Termos deste quiz:</strong> '+esc(aba.termosQuiz)+'</div>';
+  aba.quiz.forEach(function(q,qi){
+    var alts=embaralhar(q.alts.slice());
+    h+='<div class="pergunta" data-aba="'+aba.id+'" data-q="'+qi+'"><p class="enun"><strong>'+(qi+1)+')</strong> '+esc(q.q)+'</p><div class="alts">';
+    alts.forEach(function(a){h+='<button type="button" class="alt" data-ok="'+(a.ok?'1':'0')+'" data-fb="'+esc(a.fb)+'">'+esc(a.t)+'</button>';});
+    h+='</div><div class="fb" aria-live="polite"></div></div>';
+  });
+  h+='</section>';
+  h+='<details class="aprof dicio"><summary>📖 Mini-dicionário desta aba</summary><dl>'+aba.dicionario.map(function(d){return '<dt>'+esc(d.termo)+'</dt><dd>'+esc(d.def)+'</dd>';}).join('')+'</dl></details>';
+  h+='<details class="aprof conceitos"><summary>🧩 Conceitos longos (para ler em casa)</summary>'+aba.conceitos.map(function(c){return '<div class="conceito"><h4>'+esc(c.titulo)+'</h4><p>'+esc(c.texto)+'</p><p class="analogia">'+esc(c.analogia)+'</p><p><strong>Exemplo real:</strong> '+esc(c.exemploReal)+'</p></div>';}).join('')+'</details>';
+  h+='<details class="aprof mito"><summary>🤔 Mito ou verdade?</summary><p><strong>'+esc(aba.mitoOuVerdade.afirmacao)+'</strong></p><p>🔮 Antes de clicar, preveja: isso é mito ou verdade?</p><button type="button" class="btn mito-btn" data-aba="'+aba.id+'">🔍 Conferir resposta</button><div class="fb" aria-live="polite"></div></details>';
+  h+='<details class="aprof buscas"><summary>🔎 Aprofundar: 3 buscas em português</summary><ul class="links">'+aba.aprofundar.map(function(l){return '<li><a href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.rotulo)+'</a></li>';}).join('')+'</ul><p class="nota">Estes três links são os únicos que precisam de internet. Toda a aula funciona offline.</p></details>';
+  h+='</section>';
+  return h;
+}
+function painelRevisao(){
+  var r=AULA_DADOS.revisao,h='';
+  h+='<section class="painel" id="revisao" role="tabpanel" aria-labelledby="tab-revisao" tabindex="0" hidden>';
+  h+='<h2>🗺️ Revisão da aula</h2>';
+  h+='<div class="cartao"><h3>🗺️ Mapa da aula</h3><ol class="mapa">'+r.mapa.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol></div>';
+  h+='<div class="cartao"><h3>🧾 Cola rápida (o glossário da revisão)</h3><table class="cola"><thead><tr><th>Termo</th><th>Em linguagem plana</th></tr></thead><tbody>'+r.cola.map(function(c){return '<tr><td><strong>'+esc(c.termo)+'</strong></td><td>'+esc(c.linha)+'</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<div class="chefao"><h3>🐉 Chefão</h3><p>'+esc(r.desafio)+'</p><p><label for="resp-chefao"><strong>Sua resposta (uma frase por item):</strong></label></p><textarea id="resp-chefao" rows="8" placeholder="Escreva aqui seus seis itens..."></textarea><button type="button" class="btn" id="btn-chefao">✔ Concluí o Chefão</button><div class="fb" id="fb-chefao" aria-live="polite"></div></div>';
+  h+='</section>';
+  return h;
+}
+function renderAbas(){
+  var tabs='',pans='';
+  ABAS.forEach(function(aba,i){
+    var badge=aba.estudoProprio?'<span class="selo-estudo">📖 Estudo próprio</span>':'';
+    tabs+='<button type="button" class="aba" role="tab" id="tab-'+aba.id+'" aria-controls="'+aba.id+'" aria-selected="false" tabindex="-1" data-alvo="'+aba.id+'"><span class="num">'+(i+1)+'</span>'+esc(aba.rotulo)+badge+'</button>';
+    pans+=painelAba(aba,i);
+  });
+  tabs+='<button type="button" class="aba" role="tab" id="tab-revisao" aria-controls="revisao" aria-selected="false" tabindex="-1" data-alvo="revisao">🗺️ Revisão</button>';
+  pans+=painelRevisao();
+  $('faixa').innerHTML=tabs;
+  $('paineis').innerHTML=pans;
+}
+
+/* ---------- NAVEGAÇÃO ---------- */
+function ativar(id,mudaHash){
+  if(IDS.indexOf(id)<0){id=ABAS[0].id;}
+  var bs=document.querySelectorAll('.aba'),i;
+  for(i=0;i<bs.length;i++){
+    var on=bs[i].getAttribute('data-alvo')===id;
+    bs[i].setAttribute('aria-selected',on?'true':'false');
+    bs[i].tabIndex=on?0:-1;
+    bs[i].classList.toggle('ativa',on);
+  }
+  var ps=document.querySelectorAll('.painel');
+  for(i=0;i<ps.length;i++){
+    var ativo=ps[i].id===id;
+    ps[i].classList.toggle('ativo',ativo);
+    ps[i].hidden=!ativo;
+  }
+  if(mudaHash&&location.hash!=='#'+id){location.hash=id;}
+  var b=$('tab-'+id);
+  if(b&&b.scrollIntoView){b.scrollIntoView({block:'nearest',inline:'center'});}
+}
+function vizinho(p){
+  var k=IDS.indexOf(location.hash.replace('#',''));
+  if(k<0){k=0;}
+  var n=(k+p+IDS.length)%IDS.length;
+  ativar(IDS[n],true);
+  var b=$('tab-'+IDS[n]);if(b){b.focus();}
+}
+
+/* ---------- QUIZ ---------- */
+function responderQuiz(btn){
+  var p=btn.closest('.pergunta');
+  if(!p||p.dataset.travada==='1'||btn.disabled){return;}
+  var fb=p.querySelector('.fb');
+  if(btn.dataset.ok==='1'){
+    btn.classList.add('certa');
+    btn.appendChild(document.createTextNode(' ✓'));
+    p.dataset.travada='1';
+    var ts=p.querySelectorAll('.alt');
+    for(var i=0;i<ts.length;i++){ts[i].disabled=true;}
+    fb.className='fb ok';
+    fb.innerHTML='✅ <strong>Por que esta está certa:</strong> '+esc(btn.dataset.fb);
+    xp(p.dataset.errou==='1'?5:10);
+    acertos[p.dataset.aba][Number(p.dataset.q)]=true;
+    progresso();
+  }else{
+    btn.classList.add('errada');
+    btn.appendChild(document.createTextNode(' ✗'));
+    btn.disabled=true;
+    p.dataset.errou='1';
+    fb.className='fb erro';
+    fb.innerHTML='❌ <strong>Por que esta está errada:</strong> '+esc(btn.dataset.fb)+'<br><em>As outras alternativas continuam liberadas: tente de novo.</em>';
+  }
+}
+function abrirMito(btn){
+  var aba=null,i;
+  for(i=0;i<ABAS.length;i++){if(ABAS[i].id===btn.dataset.aba){aba=ABAS[i];}}
+  if(!aba){return;}
+  var box=btn.parentNode.querySelector('.fb'),m=aba.mitoOuVerdade;
+  box.className='fb ok';
+  box.innerHTML=(m.verdade?'✅ <strong>Verdade.</strong> ':'🚫 <strong>Mito.</strong> ')+esc(m.explicacao);
+  btn.disabled=true;
+}
+function chefao(){
+  var txt=$('resp-chefao').value.trim(),fb=$('fb-chefao');
+  if(txt.length<40){
+    fb.className='fb erro';
+    fb.innerHTML='❌ <strong>Ainda não:</strong> escreva ao menos uma frase para cada um dos seis itens. Use a cola rápida logo acima para conferir os termos.';
+    return;
+  }
+  fb.className='fb ok';
+  fb.innerHTML='✅ <strong>Chefão registrado.</strong> Confira com a cola rápida: cada item precisa trazer a conta, a decisão e um caso real. Leve este texto para a discussão em sala.';
+  addSelo('🐉 Chefão enfrentado');
+}
+function addSelo(s){
+  if(selos.indexOf(s)>=0){return;}
+  selos.push(s);
+  $('selos').innerHTML=selos.map(function(x){return '<span class="selo">'+esc(x)+'</span>';}).join('');
+  toast('🏅 Novo selo: '+s);
+}
+function progresso(){
+  var feitos=0,i,j;
+  for(i=0;i<ABAS.length;i++){
+    var a=ABAS[i],c=0;
+    for(j=0;j<3;j++){if(acertos[a.id][j]){c++;feitos++;}}
+    if(c===3){addSelo('🏅 '+a.rotulo);}
+  }
+  $('progTexto').textContent='Progresso: '+num(feitos)+' de '+num(TOTAL)+' perguntas';
+  $('progBarra').style.width=(feitos/TOTAL*100)+'%';
+  var sala=true,casa=true;
+  for(i=0;i<ABAS.length;i++){
+    var ok=acertos[ABAS[i].id][0]&&acertos[ABAS[i].id][1]&&acertos[ABAS[i].id][2];
+    if(i<5&&!ok){sala=false;}
+    if(i>=5&&!ok){casa=false;}
+  }
+  if(sala){addSelo('🏁 Trilha de sala completa');}
+  if(casa){addSelo('📚 Estudioso');}
+}
+
+/* ---------- DEMOS ---------- */
+function novoEstado(aba){
+  var cfg=aba.demo.config,i;
+  switch(aba.demo.tipo){
+    case 'painel':
+      var m={};
+      for(i=0;i<cfg.medidas.length;i++){m[cfg.medidas[i].id]=cfg.medidas[i].inicial;}
+      return {med:m};
+    case 'calculo': return {defeitos:24,kloc:20,cobertura:95,mudancas:40,falhas:8};
+    case 'portao': return {versao:0,minCob:70,maxDens:1,maxFalha:15,maxDivida:30};
+    case 'cenario': return {r:0,errou:false,feita:false,erradas:[],historico:[],fim:false};
+    case 'progresso': return {restantes:60,vazao:8,wip:12};
+    case 'relatorio': return {publico:1,esconder:false,tendencia:true,divida:false};
+  }
+  return {};
+}
+function logar(ctx,tipo,titulo,texto){
+  var d=document.createElement('div');
+  d.className='msg '+tipo;
+  d.innerHTML='<strong>'+esc(titulo)+'</strong> '+esc(texto);
+  ctx.log.appendChild(d);
+  while(ctx.log.children.length>14){ctx.log.removeChild(ctx.log.firstChild);}
+  ctx.log.scrollTop=ctx.log.scrollHeight;
+}
+function tog(act,id,nome,on){
+  return '<button type="button" class="btn tog'+(on?' on':'')+'" data-act="'+act+'" data-arg="'+id+'" aria-pressed="'+(on?'true':'false')+'">'+(on?'✅ ':'⬜ ')+esc(nome)+'</button>';
+}
+function guia(cfg){
+  if(!cfg.observa){return '';}
+  return '<div class="observa"><strong>👀 O que observar:</strong><ul>'+cfg.observa.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+}
+function slider(id,chave,texto,valor,min,max,passo){
+  return '<label class="rotulo-slider" for="'+id+'">'+esc(texto)+' <span id="val-'+id+'">'+num(valor)+'</span></label>'+
+         '<input type="range" id="'+id+'" data-slider="'+chave+'" min="'+min+'" max="'+max+'" step="'+passo+'" value="'+valor+'">';
+}
+/* --- aba 1: painel --- */
+function pintaPainel(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='',acion=0,vaid=0;
+  h+='<p><strong>Medidas candidatas ao painel:</strong></p><p>';
+  cfg.medidas.forEach(function(m){h+=tog('med',m.id,m.nome,st.med[m.id]);});
+  h+='</p>';
+  cfg.medidas.forEach(function(m){
+    if(st.med[m.id]){
+      if(m.acionavel){acion++;}else{vaid++;}
+      h+='<div class="no '+(m.acionavel?'ok':'erro')+'"><strong>'+(m.acionavel?'✅ Acionável':'⚠️ Vaidade')+' — '+esc(m.nome)+'</strong><br>'+esc(m.decisao)+'</div>';
+    }
+  });
+  h+='<div class="grade"><div class="metrica"><b>'+num(acion)+'</b>Acionáveis no painel</div>';
+  h+='<div class="metrica"><b>'+num(vaid)+'</b>De vaidade no painel</div></div>';
+  if(acion+vaid===0){h+='<p class="nota">Painel vazio. Ligue ao menos uma medida para ver a decisão que ela permite.</p>';}
+  else if(vaid===0){h+='<div class="msg ok"><strong>Painel enxuto e acionável.</strong> Toda medida aqui tem decisão escrita. Exemplo real: as quatro medidas do DORA (pesquisa de desempenho de entrega) são usadas assim, cada uma ligada a uma ação.</div>';}
+  else{h+='<div class="msg erro"><strong>Há medida sem decisão no painel.</strong> Ela ocupa atenção e não governa nada. Retire ou troque por uma medida que dispare ação.</div>';}
+  return h+guia(cfg);
+}
+/* --- aba 2: cálculo --- */
+function saidaCalculo(ctx){
+  var st=ctx.st,h='';
+  var dens=st.defeitos/st.kloc;
+  var linhas=st.kloc*1000;
+  var cobertas=Math.round(st.cobertura/100*linhas);
+  var taxa=st.falhas/st.mudancas*100;
+  var faixaDens=dens<=0.5?'baixa':(dens<=2?'média':'alta');
+  h+='<div class="grade"><div class="metrica"><b>'+num(dens)+'</b>Defeitos por mil linhas ('+esc(faixaDens)+')</div>';
+  h+='<div class="metrica"><b>'+num(st.cobertura)+'%</b>Cobertura de testes</div>';
+  h+='<div class="metrica"><b>'+num(taxa)+'%</b>Taxa de falha de mudança</div></div>';
+  h+='<p><strong>As contas:</strong> densidade = '+num(st.defeitos)+' ÷ '+num(st.kloc)+' KLOC = '+num(dens)+'. Cobertura: '+num(cobertas)+' de '+num(linhas)+' linhas executadas pelos testes. Taxa de falha = '+num(st.falhas)+' ÷ '+num(st.mudancas)+' × 100 = '+num(taxa)+'%.</p>';
+  if(st.cobertura>=80&&dens>1){
+    h+='<div class="msg erro"><strong>⚠️ Falso senso de segurança:</strong> cobertura alta com densidade alta. Os testes percorrem o código, mas o comportamento não está sendo verificado — ou os defeitos conhecidos ainda não foram tratados.</div>';
+  }else if(st.cobertura<50){
+    h+='<div class="msg erro"><strong>Cobertura baixa:</strong> boa parte do código nunca é exercitada pelos testes. Defeito encontrado aí é sorte, não processo.</div>';
+  }else{
+    h+='<div class="msg ok"><strong>Leitura equilibrada:</strong> cobertura e densidade não se contradizem neste cenário. Ainda assim, confirme se os testes verificam resultado, não apenas executam linhas.</div>';
+  }
+  if(taxa>15){
+    h+='<div class="msg erro"><strong>Processo de entrega sob suspeita:</strong> mais de 15% das publicações causaram incidente. Reveja tamanho do lote, testes e caminho de reversão.</div>';
+  }else{
+    h+='<div class="msg info"><strong>Processo de entrega:</strong> taxa dentro da faixa deste exercício. Confirme se todos os incidentes estão mesmo sendo registrados — taxa baixa pode ser subnotificação.</div>';
+  }
+  h+='<p><em>Em palavras: densidade é problema por pedaço de código; cobertura é fatia percorrida; taxa de falha é publicação que deu problema.</em></p>';
+  return h+guia(ctx.aba.demo.config);
+}
+function pintaCalculo(ctx){
+  var st=ctx.st,h='';
+  h+=slider('def-'+ctx.aba.id,'defeitos','Defeitos registrados:',st.defeitos,0,100,1);
+  h+=slider('kloc-'+ctx.aba.id,'kloc','Tamanho em KLOC (mil linhas):',st.kloc,1,200,1);
+  h+=slider('cob-'+ctx.aba.id,'cobertura','Cobertura de testes (%):',st.cobertura,0,100,1);
+  h+=slider('mud-'+ctx.aba.id,'mudancas','Publicações no período:',st.mudancas,10,100,1);
+  h+=slider('fal-'+ctx.aba.id,'falhas','Publicações que causaram incidente:',st.falhas,0,10,1);
+  h+='<div id="saida-'+ctx.aba.id+'">'+saidaCalculo(ctx)+'</div>';
+  return h;
+}
+/* --- aba 3: portão --- */
+function saidaPortao(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='';
+  var v=cfg.versoes[st.versao];
+  var itens=[
+    {nome:'Cobertura mínima',ok:v.cobertura>=st.minCob,txt:num(v.cobertura)+'% medido contra mínimo de '+num(st.minCob)+'%'},
+    {nome:'Densidade máxima',ok:v.densidade<=st.maxDens,txt:num(v.densidade)+' defeitos por mil linhas contra máximo de '+num(st.maxDens)},
+    {nome:'Taxa de falha máxima',ok:v.falha<=st.maxFalha,txt:num(v.falha)+'% medido contra máximo de '+num(st.maxFalha)+'%'},
+    {nome:'Dívida máxima',ok:v.divida<=st.maxDivida,txt:num(v.divida)+' dias estimados contra máximo de '+num(st.maxDivida)+' dias'}
+  ];
+  var passou=true;
+  itens.forEach(function(i){if(!i.ok){passou=false;}});
+  itens.forEach(function(i){
+    h+='<div class="no '+(i.ok?'ok':'erro')+'"><strong>'+(i.ok?'✅ Passou':'❌ Reprovou')+' — '+esc(i.nome)+'</strong><br>'+esc(i.txt)+'</div>';
+  });
+  h+='<div class="msg '+(passou?'ok':'erro')+'"><strong>Decisão do portão: '+(passou?'liberar a '+v.nome:'bloquear a '+v.nome)+'.</strong> '+(passou?'Todos os critérios atenderam aos limites combinados.':'Pelo menos um critério reprovou. O caminho é corrigir ou registrar exceção com responsável, motivo, risco e prazo — nunca mover a régua.')+'</div>';
+  if(!passou&&st.minCob<=60&&st.maxDens>=1.6&&st.maxFalha>=22&&st.maxDivida>=45){
+    h+='<div class="msg erro"><strong>⚠️ Régua afrouxada:</strong> os limites foram ajustados para caber no que a versão atingiu. O relatório fica verde e o software continua igual.</div>';
+  }
+  return h+guia(cfg);
+}
+function pintaPortao(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='';
+  h+='<p><strong>Versão avaliada:</strong> ';
+  cfg.versoes.forEach(function(v,i){
+    h+='<button type="button" class="btn tog'+(st.versao===i?' on':'')+'" data-act="versao" data-arg="'+i+'">'+esc(v.nome)+'</button>';
+  });
+  h+='</p><p><strong>Limites combinados pelo time:</strong></p>';
+  h+=slider('mc-'+ctx.aba.id,'minCob','Cobertura mínima (%):',st.minCob,0,100,5);
+  h+=slider('md-'+ctx.aba.id,'maxDens','Densidade máxima (defeitos por mil linhas):',st.maxDens,0,3,0.1);
+  h+=slider('mf-'+ctx.aba.id,'maxFalha','Taxa de falha máxima (%):',st.maxFalha,0,40,1);
+  h+=slider('mv-'+ctx.aba.id,'maxDivida','Dívida máxima (dias estimados):',st.maxDivida,0,90,5);
+  h+='<div id="saida-'+ctx.aba.id+'">'+saidaPortao(ctx)+'</div>';
+  return h;
+}
+/* --- cenário --- */
+function pintaCenario(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='';
+  st.historico.forEach(function(it){h+='<div class="msg ok">✅ <strong>'+esc(it.s)+'</strong><br>Resposta registrada: '+esc(it.e)+'</div>';});
+  if(st.fim){return h+'<div class="msg ok">🏁 '+esc(cfg.resumo)+'</div>';}
+  var r=cfg.rodadas[st.r];
+  h+='<p><strong>Situação '+(st.r+1)+' de '+cfg.rodadas.length+':</strong> '+esc(r.situacao)+'</p>';
+  h+='<p><strong>'+esc(r.pergunta)+'</strong></p><div class="alts">';
+  r.opcoes.forEach(function(o,i){
+    var usada=st.erradas.indexOf(i)>=0,cl='alt',sf='';
+    if(usada){cl+=' errada';sf=' ✗';}
+    if(st.feita&&o.ok){cl+=' certa';sf=' ✓';}
+    h+='<button type="button" class="'+cl+'" data-act="responder" data-arg="'+i+'" data-fb="'+esc(o.fb)+'"'+((usada||st.feita)?' disabled':'')+'>'+esc(o.t)+sf+'</button>';
+  });
+  h+='</div>';
+  if(st.feita){h+='<button type="button" class="btn" data-act="proxima">Próxima situação ▶</button>';}
+  return h;
+}
+/* --- aba 5: progresso --- */
+function saidaProgresso(ctx){
+  var st=ctx.st,h='';
+  var semanas=st.restantes/st.vazao;
+  var lead=st.wip/st.vazao;
+  h+='<div class="grade"><div class="metrica"><b>'+num(semanas)+'</b>Semanas até terminar</div>';
+  h+='<div class="metrica"><b>'+num(lead)+'</b>Semanas por item (atravessamento)</div>';
+  h+='<div class="metrica"><b>'+num(st.vazao)+'</b>Itens concluídos por semana</div></div>';
+  h+='<p><strong>As contas:</strong> semanas restantes = '+num(st.restantes)+' ÷ '+num(st.vazao)+' = '+num(semanas)+'. Tempo de atravessamento = '+num(st.wip)+' ÷ '+num(st.vazao)+' = '+num(lead)+' semanas (Lei de Little).</p>';
+  h+='<table><thead><tr><th>Semana</th><th>Itens restantes na projeção</th></tr></thead><tbody>';
+  for(var s=1;s<=4;s++){
+    var rest=Math.max(0,st.restantes-st.vazao*s);
+    h+='<tr><td>'+num(s)+'</td><td>'+num(rest)+'</td></tr>';
+  }
+  h+='</tbody></table>';
+  if(st.wip>st.vazao*2){
+    h+='<div class="msg erro"><strong>Muito trabalho aberto:</strong> com '+num(st.wip)+' itens simultâneos e vazão de '+num(st.vazao)+', cada item leva '+num(lead)+' semanas. Limitar o trabalho em progresso encurta cada entrega sem mudar o total entregue.</div>';
+  }else{
+    h+='<div class="msg ok"><strong>Fluxo equilibrado:</strong> o trabalho em progresso está próximo da capacidade semanal, e cada item sai em cerca de '+num(lead)+' semanas.</div>';
+  }
+  h+='<p><em>Em palavras: a data sai do que falta dividido pelo ritmo; o tempo de cada item sai do que está aberto dividido pelo mesmo ritmo.</em></p>';
+  return h+guia(ctx.aba.demo.config);
+}
+function pintaProgresso(ctx){
+  var st=ctx.st,h='';
+  h+=slider('res-'+ctx.aba.id,'restantes','Itens restantes:',st.restantes,10,200,5);
+  h+=slider('vaz-'+ctx.aba.id,'vazao','Vazão (itens por semana):',st.vazao,2,20,1);
+  h+=slider('wip-'+ctx.aba.id,'wip','Trabalho em progresso (itens abertos):',st.wip,1,40,1);
+  h+='<div id="saida-'+ctx.aba.id+'">'+saidaProgresso(ctx)+'</div>';
+  return h;
+}
+/* --- aba 7: relatório --- */
+function pintaRelatorio(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='';
+  h+='<p><strong>Público:</strong> ';
+  cfg.publicos.forEach(function(p,i){
+    h+='<button type="button" class="btn tog'+(st.publico===i?' on':'')+'" data-act="publico" data-arg="'+i+'">'+esc(p.nome)+'</button>';
+  });
+  h+='</p><p>'+tog('flag','esconder','🙈 Esconder o atraso conhecido',st.esconder);
+  h+=tog('flag','tendencia','📈 Mostrar tendência, não só a foto',st.tendencia);
+  h+=tog('flag','divida','🧱 Mostrar dívida com dono e prazo',st.divida)+'</p>';
+  var pub=cfg.publicos[st.publico];
+  h+='<div class="no"><strong>Pergunta deste público:</strong> '+esc(pub.pergunta)+'</div>';
+  var linhas=[];
+  if(st.publico===0){
+    linhas.push('Fluxo: '+ (st.tendencia?'a vazão caiu de 10 para 8 itens por semana nas últimas três semanas':'vazão atual de 8 itens por semana') +'.');
+    linhas.push('Gargalo: revisão de código concentrada em uma pessoa; itens esperam em média dois dias nessa coluna.');
+    linhas.push(st.divida?'Dívida visível: módulo de pagamento com 45 dias estimados, dono definido e prazo no próximo ciclo.':'Dívida técnica não mencionada neste relato.');
+  }else if(st.publico===1){
+    linhas.push(st.esconder?'Status: verde, no prazo combinado.':'Status: amarelo. Faltam 60 itens e a vazão é de 8 por semana: previsão de 7,5 semanas contra 4 disponíveis.');
+    linhas.push(st.tendencia?'Tendência: a vazão caiu nas últimas três semanas, e o escopo recebeu 12 itens novos.':'Sem histórico apresentado neste relato.');
+    linhas.push(st.esconder?'Nenhuma decisão necessária no momento.':'Decisão necessária: reduzir escopo em cerca de 28 itens ou mover a data em três semanas e meia.');
+  }else{
+    linhas.push(st.esconder?'Entrega prevista na data combinada, sem alterações.':'A data combinada está em risco: a previsão atual é de sete semanas e meia.');
+    linhas.push(st.divida?'O que muda para você: o módulo de pagamento tem pendência conhecida, com plano e prazo; as demais funções seguem no cronograma.':'O que muda para você: ainda não detalhado neste relato.');
+    linhas.push(st.tendencia?'Acompanhamento: mostramos a cada duas semanas o concluído e o escopo, para você ver a direção.':'Acompanhamento: apenas o número desta semana.');
+  }
+  h+='<h4>📄 Prévia do relatório:</h4>';
+  linhas.forEach(function(l){h+='<div class="no'+(st.esconder?' erro':'')+'">'+esc(l)+'</div>';});
+  var confianca=50;
+  if(!st.esconder){confianca+=25;}else{confianca-=30;}
+  if(st.tendencia){confianca+=15;}
+  if(st.divida){confianca+=10;}
+  confianca=Math.max(0,Math.min(100,confianca));
+  h+='<div class="grade"><div class="metrica"><b>'+num(confianca)+'</b>Índice de confiança (modelo)</div></div>';
+  h+='<div class="barra"><i style="width:'+confianca+'%"></i></div>';
+  if(st.esconder){
+    h+='<div class="msg erro"><strong>🍉 Verde melancia:</strong> o relatório está verde por fora e vermelho por dentro. O atraso é conhecido e não foi relatado: quando aparecer, não haverá mais opções baratas. Exemplo real: o que destrói confiança é a surpresa tardia, não o relato cedo com plano.</div>';
+  }else{
+    h+='<div class="msg ok"><strong>Relato transparente:</strong> o desvio aparece com causa e decisão pedida, enquanto ainda há tempo de agir. Exemplo real: o GitLab (plataforma de código) publica relatos de incidentes com linha do tempo e ações, e isso sustenta a confiança de quem usa.</div>';
+  }
+  return h+guia(cfg);
+}
+function pintaDemo(ctx){
+  switch(ctx.aba.demo.tipo){
+    case 'painel': return pintaPainel(ctx);
+    case 'calculo': return pintaCalculo(ctx);
+    case 'portao': return pintaPortao(ctx);
+    case 'cenario': return pintaCenario(ctx);
+    case 'progresso': return pintaProgresso(ctx);
+    case 'relatorio': return pintaRelatorio(ctx);
+  }
+  return '';
+}
+function saidaParcial(ctx){
+  var t=ctx.aba.demo.tipo;
+  if(t==='calculo'){return saidaCalculo(ctx);}
+  if(t==='portao'){return saidaPortao(ctx);}
+  if(t==='progresso'){return saidaProgresso(ctx);}
+  return null;
+}
+function agir(ctx,act,arg){
+  var st=ctx.st,cfg=ctx.aba.demo.config,tipo=ctx.aba.demo.tipo;
+  if(act==='med'){
+    st.med[arg]=!st.med[arg];
+    var nome='',dec='',ac=false;
+    cfg.medidas.forEach(function(m){if(m.id===arg){nome=m.nome;dec=m.decisao;ac=m.acionavel;}});
+    logar(ctx,ac?'ok':'erro',nome+(st.med[arg]?' no painel.':' fora do painel.'),st.med[arg]?dec:'Retirar essa medida libera atenção para as que realmente disparam ação.');
+    ctx.pinta();return;
+  }
+  if(act==='versao'){
+    st.versao=Number(arg);
+    logar(ctx,'info','Versão selecionada: '+cfg.versoes[st.versao].nome,'Os limites continuam os mesmos; o que muda é o que foi medido nesta versão.');
+    ctx.pinta();return;
+  }
+  if(act==='responder'&&tipo==='cenario'){
+    var rd=cfg.rodadas[st.r],o=rd.opcoes[Number(arg)];
+    if(o.ok){st.feita=true;logar(ctx,'ok','✅ Por que esta está certa:',o.fb);xp(st.errou?5:10);}
+    else{
+      if(st.erradas.indexOf(Number(arg))<0){st.erradas.push(Number(arg));}
+      st.errou=true;
+      logar(ctx,'erro','❌ Por que esta está errada:',o.fb+' As outras opções continuam liberadas.');
+    }
+    ctx.pinta();return;
+  }
+  if(act==='proxima'){
+    var rr=cfg.rodadas[st.r],certa='';
+    rr.opcoes.forEach(function(o){if(o.ok){certa=o.t;}});
+    st.historico.push({s:rr.situacao,e:certa});
+    st.r++;st.errou=false;st.feita=false;st.erradas=[];
+    if(st.r>=cfg.rodadas.length){st.fim=true;logar(ctx,'ok','🏁 Resumo da demo.',cfg.resumo);}
+    ctx.pinta();return;
+  }
+  if(act==='publico'){
+    st.publico=Number(arg);
+    logar(ctx,'info','Público: '+cfg.publicos[st.publico].nome,cfg.publicos[st.publico].pergunta);
+    ctx.pinta();return;
+  }
+  if(act==='flag'){
+    st[arg]=!st[arg];
+    var textos={
+      esconder:st.esconder?'O relatório fica verde, mas o problema conhecido continua existindo e crescendo.':'O desvio volta a aparecer, com pedido de decisão enquanto há tempo.',
+      tendencia:st.tendencia?'A direção ao longo do tempo entra no relato e permite antecipar.':'Sem histórico, quem lê só vê a foto de hoje e não percebe a direção.',
+      divida:st.divida?'Pendência com dono e prazo: quem lê sabe o que está sendo tratado.':'Pendência fora do relato: ela existe, mas ninguém de fora pode cobrar prazo.'
+    };
+    logar(ctx,(arg==='esconder'?st.esconder:!st[arg])?'erro':'ok','Opção de relato alterada.',textos[arg]);
+    ctx.pinta();return;
+  }
+}
+function ligarDemos(){
+  ABAS.forEach(function(aba){
+    var ctx={aba:aba,st:novoEstado(aba),palco:$('palco-'+aba.id),log:$('log-'+aba.id)};
+    ctx.pinta=function(){ctx.palco.innerHTML=pintaDemo(ctx);};
+    ctx.palco.addEventListener('click',function(e){
+      var b=e.target.closest('[data-act]');
+      if(!b||b.disabled){return;}
+      agir(ctx,b.getAttribute('data-act'),b.getAttribute('data-arg'));
+    });
+    ctx.palco.addEventListener('input',function(e){
+      var s=e.target;
+      if(!(s.hasAttribute&&s.hasAttribute('data-slider'))){return;}
+      var chave=s.getAttribute('data-slider'),id=s.id;
+      ctx.st[chave]=Number(s.value);
+      var span=document.getElementById('val-'+id);
+      if(span){span.textContent=num(ctx.st[chave]);}
+      var out=document.getElementById('saida-'+ctx.aba.id);
+      var novo=saidaParcial(ctx);
+      if(out&&novo!==null){out.innerHTML=novo;}else{ctx.pinta();}
+    });
+    $('reset-'+aba.id).addEventListener('click',function(){
+      ctx.st=novoEstado(aba);
+      ctx.log.innerHTML='';
+      ctx.pinta();
+      logar(ctx,'info','🔄 Demo reiniciada.','Antes de clicar, preveja de novo: mude uma escolha e compare o resultado com o da rodada anterior.');
+    });
+    ctx.pinta();
+  });
+}
+
+/* ---------- MODOS ---------- */
+function ligarModos(){
+  var apresentacao=false,escuroAntes=false;
+  $('btnModo').addEventListener('click',function(){
+    apresentacao=!apresentacao;
+    document.body.classList.toggle('apresentacao',apresentacao);
+    this.textContent=apresentacao?'📖 Leitura':'🎤 Apresentação';
+    this.setAttribute('aria-pressed',apresentacao?'true':'false');
+    var rs=document.querySelectorAll('details.roteiro');
+    for(var i=0;i<rs.length;i++){rs[i].open=apresentacao;}
+    if(apresentacao){
+      escuroAntes=document.body.classList.contains('escuro');
+      document.body.classList.remove('escuro');
+      $('btnEscuro').disabled=true;
+      $('btnEscuro').setAttribute('aria-pressed','false');
+      toast('🎤 Modo Apresentação: fonte maior, roteiros abertos, setas navegam');
+    }else{
+      $('btnEscuro').disabled=false;
+      if(escuroAntes){document.body.classList.add('escuro');$('btnEscuro').setAttribute('aria-pressed','true');}
+      toast('📖 Modo Leitura');
+    }
+  });
+  $('btnEscuro').addEventListener('click',function(){
+    var on=!document.body.classList.contains('escuro');
+    document.body.classList.toggle('escuro',on);
+    this.textContent=on?'☀️ Claro':'🌙 Escuro';
+    this.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+
+/* ---------- INIT ---------- */
+function init(){
+  renderAbas();
+  ligarDemos();
+  ligarModos();
+  $('paineis').addEventListener('click',function(e){
+    var alt=e.target.closest('.alt');
+    if(alt&&alt.closest('.pergunta')){responderQuiz(alt);return;}
+    var mb=e.target.closest('.mito-btn');
+    if(mb){abrirMito(mb);return;}
+    if(e.target.closest('#btn-chefao')){chefao();}
+  });
+  $('faixa').addEventListener('click',function(e){
+    var b=e.target.closest('.aba');
+    if(!b){return;}
+    ativar(b.getAttribute('data-alvo'),true);
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target,tag=t.tagName;
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||t.isContentEditable){return;}
+    if(e.key==='ArrowRight'){vizinho(1);e.preventDefault();}
+    else if(e.key==='ArrowLeft'){vizinho(-1);e.preventDefault();}
+    else if(e.key==='Home'){ativar(IDS[0],true);e.preventDefault();}
+    else if(e.key==='End'){ativar(IDS[IDS.length-1],true);e.preventDefault();}
+  });
+  window.addEventListener('hashchange',function(){
+    var id=location.hash.replace('#','');
+    if(IDS.indexOf(id)>=0){ativar(id,false);}
+  });
+  var inicial=location.hash.replace('#','');
+  if(IDS.indexOf(inicial)<0){inicial=ABAS[0].id;}
+  ativar(inicial,false);
+  progresso();
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+</body>
+</html>
