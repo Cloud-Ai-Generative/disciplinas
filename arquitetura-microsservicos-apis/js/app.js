@@ -101,7 +101,14 @@ window.addEventListener('hashchange',()=>{const t=(location.hash||'').slice(1);c
 /* ═══════════ Recursos trazidos da ODA SENAC (adaptados à PagUai) ═══════════ */
 const PASSOS_KEY='amaPassos', SO_KEY='amaSO', PERFIL_KEY='amaPerfil';
 const NOME_PADRAO='Arquiteto(a)', AVATAR_PADRAO='🧑‍🦲';
-function posCarregar(p){if(window.iniciarSalas)iniciarSalas(p);renderBuscas(p);restaurarPassos(p);atualizarProgresso();aplicarPerfil(p);const so=document.body.getAttribute('data-so');if(so)escolherSO(so);}
+/* ── Dica de como abrir o terminal, embaixo de cada bloco de comando ── */
+function dicasTerminal(c){c.querySelectorAll('.code-editor-wrap').forEach(w=>{if(w.nextElementSibling&&w.nextElementSibling.classList.contains('code-dica'))return;const l=w.querySelector('.code-filepath');if(!l)return;const t=l.textContent.trim().toLowerCase();let h='';
+  if(t.startsWith('terminal do vs code'))h='⌨️ Para abrir o terminal do VS Code: no menu do topo, <strong>Terminal → New Terminal</strong>, ou o atalho <kbd>Ctrl</kbd>+<kbd>`</kbd> (crase; o mesmo atalho no Windows, no macOS e no Linux).';
+  else if(t.startsWith('powershell como administrador'))h='⌨️ Para abrir como administrador: clique com o botão direito no menu Iniciar → <strong>Terminal (Admin)</strong> (no Windows 10, <strong>Windows PowerShell (Admin)</strong>) e clique em <strong>Sim</strong>.';
+  else if(t.startsWith('terminal do ubuntu'))h='⌨️ Para abrir o terminal do Ubuntu: o atalho <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, ou procure "Terminal" na lista de aplicativos.';
+  else if(t.startsWith('terminal'))h='⌨️ Para abrir o terminal do VS Code: no menu do topo, <strong>Terminal → New Terminal</strong>, ou o atalho <kbd>Ctrl</kbd>+<kbd>`</kbd> (crase).';
+  if(!h)return;const d=document.createElement('div');d.className='code-dica';d.innerHTML=h;w.insertAdjacentElement('afterend',d);});}
+function posCarregar(p){dicasTerminal(p);if(window.iniciarSalas)iniciarSalas(p);renderBuscas(p);restaurarPassos(p);atualizarProgresso();aplicarPerfil(p);const so=document.body.getAttribute('data-so');if(so)escolherSO(so);}
 
 /* ── Buscas para ir além (Google, YouTube e Google Acadêmico) ── */
 const URL_BUSCA={g:['🔎 Google','https://www.google.com/search?hl=pt-BR&q='],y:['🎬 YouTube','https://www.youtube.com/results?search_query='],s:['🎓 Google Acadêmico','https://scholar.google.com/scholar?hl=pt-BR&q=']};
