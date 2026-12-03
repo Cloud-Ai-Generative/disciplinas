@@ -250,3 +250,17 @@ function baixarCracha(){
   x.fillStyle='#64748b';x.font='500 20px '+FONT;x.fillText('Empresa fictícia · Arquitetura de Microsserviços e APIs',W/2,820);x.fillText('PUC Minas',W/2,850);
   c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='cracha-paguai.png';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);showToast('⬇️ Crachá baixado!');},'image/png');
 }
+
+/* ── Limpar os dados deste navegador (crachá, progresso, preferências) ── */
+function abrirLimpeza(on){const b=document.getElementById('limpeza'),bt=document.getElementById('btn-limpar');if(!b)return;b.hidden=!on;if(bt)bt.setAttribute('aria-expanded',on?'true':'false');}
+function limparDados(){
+  const q=id=>{const e=document.getElementById(id);return e&&e.checked;};
+  const c=q('limpar-cracha'),pr=q('limpar-progresso'),pf=q('limpar-pref');
+  if(!c&&!pr&&!pf){showToast('Marque o que quer apagar.');return;}
+  try{
+    if(c){localStorage.removeItem(PERFIL_KEY);const i=document.getElementById('perfil-nome');if(i)i.value='';renderAvatares(document);}
+    if(pr){zerarPassos();}
+    if(pf){localStorage.removeItem(SO_KEY);localStorage.removeItem(TEMA_KEY);document.documentElement.removeAttribute('data-theme');escolherSO(detectarSO());try{localStorage.removeItem(SO_KEY);}catch(e){}}
+  }catch(e){}
+  aplicarPerfil(document);atualizarCracha();abrirLimpeza(false);showToast('🧹 Dados apagados deste navegador.');
+}
