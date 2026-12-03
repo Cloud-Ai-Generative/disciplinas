@@ -298,16 +298,24 @@ docker compose exec postgres psql -U paguai -d paguai -c "\dt pagamentos.*"</pre
   <div class="step-box" id="s1-fase-4">
     <h4><span class="step-num">4</span> Rodar os testes de arquitetura e quebrar uma regra <span class="tempo">⏱️ 25 min</span></h4>
     <p>Os testes de arquitetura não precisam de banco. Rode com o .NET 10 SDK, se você instalou, ou com o contêiner do SDK, sem instalar nada:</p>
-    <div class="so" data-so="mac linux"><div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># com o .NET 10 SDK instalado:
+    <div class="so" data-so="mac linux"><span class="so-tag">macOS e Linux</span><div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># com o .NET 10 SDK instalado:
 dotnet test --filter-class "*ArquiteturaTests"
 
 # sem o SDK (usa um contêiner; a primeira vez baixa a imagem, cerca de 1 GB):
 docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test --filter-class "*ArquiteturaTests"</pre></div></div>
-    <div class="so" data-so="win"><div class="code-editor-wrap"><span class="code-filepath">PowerShell, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># com o .NET 10 SDK instalado:
+    <div class="so" data-so="win"><span class="so-tag">Windows · Git Bash</span><div class="code-editor-wrap"><span class="code-filepath">terminal (Git Bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># com o .NET 10 SDK instalado:
 dotnet test --filter-class "*ArquiteturaTests"
 
 # sem o SDK (usa um contêiner; a primeira vez baixa a imagem, cerca de 1 GB):
-docker run --rm -v "${PWD}:/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test --filter-class "*ArquiteturaTests"</pre></div></div>
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test --filter-class "*ArquiteturaTests"</pre></div>
+      <details class="partes"><summary>🔍 Por que no Windows este comando é diferente</summary>
+        <p class="text-sm">O Git Bash tem um costume: quando um argumento começa com <code>/</code>, ele acha que é uma pasta do bash e a traduz para uma pasta do Windows antes de entregar o comando ao Docker. Assim, <code>/src</code>, que é uma pasta <strong>dentro do contêiner</strong>, chegaria ao Docker como <code>C:/Program Files/Git/src</code>, e o comando falharia. Duas mudanças resolvem:</p>
+        <table class="partes-tab">
+          <tr><td><code>MSYS_NO_PATHCONV=1</code></td><td>escrito no começo da linha, desliga essa tradução só para este comando. Os caminhos que começam com <code>/</code> chegam ao Docker exatamente como foram escritos</td></tr>
+          <tr><td><code>$(pwd -W)</code></td><td>no lugar de <code>$PWD</code>. Como a tradução foi desligada, a pasta do seu computador precisa ir no formato do Windows. O <code>pwd -W</code> mostra a pasta atual assim: <code>C:/pucminas/paguai</code>, e não <code>/c/pucminas/paguai</code></td></tr>
+        </table>
+        <p class="text-sm">Se aparecer <code>the working directory 'C:/Program Files/Git/...' is invalid</code> ou um arquivo <code>C:/Program Files/Git/...</code> não encontrado, faltou o <code>MSYS_NO_PATHCONV=1</code>. No macOS e no Linux não existe essa tradução: por isso a versão deles usa <code>$PWD</code> direto.</p>
+      </details></div>
     <details class="partes"><summary>🔍 Entenda o comando com contêiner, parte por parte</summary>
       <table class="partes-tab">
         <tr><td><code>docker run --rm</code></td><td>cria um contêiner temporário e o apaga ao terminar</td></tr>
@@ -445,7 +453,7 @@ git diff sprint-00 sprint-01 -- src/PagUai.Api/Program.cs</pre></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">As tabelas antigas da Sprint 0 (public.contas, public.transferencias) ainda aparecem</div><div class="faq-a"><p>O volume do banco foi criado na Sprint 0. A API cria os schemas novos e ignora as tabelas antigas. Para começar limpo: <code>docker compose down -v</code> e <code>docker compose up -d --build</code>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">HEAD detached ao fazer git checkout sprint-01</div><div class="faq-a"><p>Normal: uma tag aponta para um commit, não para um branch. Para escrever os seus ADRs, crie um branch: <code>git switch -c minha-sprint-01</code>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O docker run com o SDK demora muito na primeira vez</div><div class="faq-a"><p>Ele baixa a imagem do .NET 10 SDK (cerca de 1 GB) e os pacotes NuGet. Nas próximas vezes a imagem já está na máquina. Se a conexão for lenta, use o GitHub Codespaces, que já vem com o SDK.</p></div></div>
-  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">No Windows, docker run diz que o caminho é inválido</div><div class="faq-a"><p>Use o PowerShell, não o Prompt de Comando, e escreva o volume como <code>-v "${PWD}:/src"</code>, com as aspas. No Prompt de Comando, a forma equivalente é <code>-v "%cd%:/src"</code>.</p></div></div>
+  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">No Windows, docker run diz que o caminho é inválido</div><div class="faq-a"><p>Você pode achar que o problema é o Docker, mas é o Git Bash traduzindo <code>/src</code> para <code>C:/Program Files/Git/src</code>. Use a versão de Windows do comando, que começa com <code>MSYS_NO_PATHCONV=1</code> e usa <code>$(pwd -W)</code>; o quadro "Por que no Windows este comando é diferente", logo abaixo dela, explica cada parte.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">Linux: "Permission denied" em bin/ ou obj/ depois de usar o docker run com o SDK</div><div class="faq-a"><p>O contêiner roda como root e criou as pastas de compilação com esse dono. Apague-as (elas são recriadas a cada build): <code>sudo rm -rf src/*/bin src/*/obj tests/*/bin tests/*/obj</code>.</p></div></div>
   <div class="info-banner"><strong>🛠️ Mais casos:</strong> veja a aba <a class="ext" href="#problemas" onclick="switchTab('problemas');return false;">Problemas comuns</a>.</div>
 </div>

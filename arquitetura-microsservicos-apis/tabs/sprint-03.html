@@ -221,9 +221,8 @@ docker compose logs notificacoes --tail 10</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> dois e-mails, um para a Ana ("Você enviou...") e um para a loja ("Você recebeu..."), e a fila volta a <strong>0</strong>.</div>
       </li>
       <li>Consulte o extrato da Ana pelo gateway e repare no <code>saldoEm</code>:
-        <div class="so" data-so="mac linux"><div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">curl -s http://localhost:8080/contas
-curl -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div></div><div class="so" data-so="win"><div class="code-editor-wrap"><span class="code-filepath">PowerShell</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">curl.exe -s http://localhost:8080/contas
-curl.exe -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div></div>
+        <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">curl -s http://localhost:8080/contas
+curl -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX aparece no extrato. O Extrato não perguntou nada ao monólito: ele recebeu o mesmo evento, pela fila <code>extrato</code>, e gravou no próprio banco. O <code>saldoEm</code> é o momento do último fato aplicado ao saldo.</div>
       </li>
     </ol>
@@ -255,8 +254,7 @@ docker compose logs -f notificacoes</pre></div>
     <ol class="step-number-list">
       <li><strong>Pela interface:</strong> fila <code>notificacoes.dlq</code> → seção <strong>Move messages</strong> → destino <code>notificacoes</code> → <strong>Move messages</strong>.</li>
       <li><strong>Pelo terminal:</strong>
-        <div class="so" data-so="mac linux"><div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose exec rabbitmq rabbitmqctl set_parameter shovel reprocessar-notificacoes '{"src-uri":"amqp://","src-queue":"notificacoes.dlq","dest-uri":"amqp://","dest-queue":"notificacoes","src-delete-after":"queue-length"}'</pre></div></div>
-        <div class="so" data-so="win"><div class="code-editor-wrap"><span class="code-filepath">PowerShell, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose exec rabbitmq rabbitmqctl set_parameter shovel reprocessar-notificacoes '{\"src-uri\":\"amqp://\",\"src-queue\":\"notificacoes.dlq\",\"dest-uri\":\"amqp://\",\"dest-queue\":\"notificacoes\",\"src-delete-after\":\"queue-length\"}'</pre></div></div>
+        <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose exec rabbitmq rabbitmqctl set_parameter shovel reprocessar-notificacoes '{"src-uri":"amqp://","src-queue":"notificacoes.dlq","dest-uri":"amqp://","dest-queue":"notificacoes","src-delete-after":"queue-length"}'</pre></div>
       </li>
     </ol>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> a dead letter volta a <strong>0</strong>, e os dois e-mails daquele PIX chegam no Mailpit. Nenhum aviso se perdeu: ele só esperou alguém corrigir o problema.</div>
@@ -274,11 +272,9 @@ docker compose logs -f notificacoes</pre></div>
     </div>
     <ol class="step-number-list">
       <li>Pare o monólito e consulte o extrato direto no serviço:
-        <div class="so" data-so="mac linux"><div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop api
+        <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop api
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8082/contas/COLE_O_ID_DA_ANA/extrato
-docker compose start api</pre></div></div><div class="so" data-so="win"><div class="code-editor-wrap"><span class="code-filepath">PowerShell</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop api
-curl.exe -s -o NUL -w "%{http_code}\n" http://localhost:8082/contas/COLE_O_ID_DA_ANA/extrato
-docker compose start api</pre></div></div>
+docker compose start api</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> <code>200</code>. A dor do "Extrato sem timeout" da Sprint 2 sumiu, porque a chamada sumiu.</div>
       </li>
       <li>Agora o contrário: pare o Extrato, faça um PIX e religue.
@@ -294,13 +290,10 @@ docker compose start extrato</pre></div>
   <div class="step-box" id="s3-fase-6">
     <h4><span class="step-num">6</span> A dor que fica: dual write <span class="tempo">⏱️ 10 min</span></h4>
     <p>O evento sai <strong>depois</strong> do commit. O que acontece se o broker estiver fora do ar nesse instante?</p>
-    <div class="so" data-so="mac linux"><div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop rabbitmq
+    <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop rabbitmq
 # faça um PIX da Ana no Scalar (localhost:8081)
 docker compose logs api | grep "EVENTO PERDIDO"
-docker compose start rabbitmq</pre></div></div><div class="so" data-so="win"><div class="code-editor-wrap"><span class="code-filepath">PowerShell</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop rabbitmq
-# faça um PIX da Ana no Scalar (localhost:8081)
-docker compose logs api | Select-String "EVENTO PERDIDO"
-docker compose start rabbitmq</pre></div></div>
+docker compose start rabbitmq</pre></div>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX responde <code>201</code> e o saldo muda em Pagamentos (<code>GET /saldos/{id}</code>). Mas o log mostra <code>EVENTO PERDIDO</code>: nenhum e-mail sai, e o extrato nunca vai mostrar esse PIX. O banco e o broker são dois lugares diferentes, e não há uma transação que cubra os dois.</div>
     <div class="warning-banner voz-prof-inline"><span class="av-prof av-prof-sm"><img src="img/prof-wellington.jpg" alt="Prof. Wellington"></span><span><strong>Prof. Wellington, para pensar:</strong> como garantir que o evento sai se, e somente se, o PIX foi gravado? Uma resposta conhecida é o padrão <strong>Outbox</strong>: gravar o evento numa tabela, na mesma transação do PIX, e publicar depois. Ele está no Aprofundamento e registrado no ADR 0005 como próximo passo.</span></div>
     <label class="check-passo"><input type="checkbox" data-passo="s3-dualwrite" onchange="marcarPasso(this)"> Provoquei a perda do evento</label>
@@ -384,7 +377,7 @@ git push -u origin minha-sprint-03</pre></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">Não consigo entrar na interface do RabbitMQ</div><div class="faq-a"><p>Use o usuário <code>paguai</code> e a senha <code>paguai_dev_123</code> (o usuário <code>guest</code> não existe aqui). Se a página não abrir, veja <code>docker compose ps rabbitmq</code>: ele leva alguns segundos para ficar <em>healthy</em>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">PRECONDITION_FAILED ou inequivalent arg nos logs</div><div class="faq-a"><p>A fila já existe no RabbitMQ com outros argumentos, por exemplo criada por outra versão. Comece limpo: <code>docker compose down -v</code> e <code>docker compose up -d --build</code>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">port is already allocated na porta 5672 ou 15672</div><div class="faq-a"><p>Outro RabbitMQ ou programa usa a porta. Suba em outra, por exemplo: <code>PAGUAI_RABBITMQ_PORT=5673 PAGUAI_RABBITMQ_UI_PORT=15673 docker compose up -d</code>.</p></div></div>
-  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O comando do shovel dá erro no PowerShell</div><div class="faq-a"><p>O PowerShell trata as aspas do JSON de outro jeito. Use a versão de Windows do comando, com <code>\"</code>, ou faça pela interface: fila <code>notificacoes.dlq</code> → <strong>Move messages</strong>.</p></div></div>
+  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O comando do shovel dá erro de aspas ou de JSON</div><div class="faq-a"><p>Confira se o terminal é o bash (no Windows, o Git Bash; veja a aba Ambiente, passo 3). O PowerShell e o Prompt de Comando tratam as aspas simples do JSON de outro jeito. Outra saída é fazer pela interface: fila <code>notificacoes.dlq</code> → <strong>Move messages</strong>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">EVENTO PERDIDO nos logs do monólito sem eu ter parado o RabbitMQ</div><div class="faq-a"><p>O monólito tentou publicar enquanto o broker ainda subia ou estava reiniciando. Veja <code>docker compose ps</code>. É exatamente a dor do dual write da fase 6.</p></div></div>
   <div class="info-banner"><strong>🛠️ Mais casos:</strong> veja a aba <a class="ext" href="#problemas" onclick="switchTab('problemas');return false;">Problemas comuns</a>.</div>
 </div>
