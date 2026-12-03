@@ -130,7 +130,35 @@ function lerPerfil(){try{return JSON.parse(localStorage.getItem(PERFIL_KEY)||'{}
 function gravarPerfil(o){try{localStorage.setItem(PERFIL_KEY,JSON.stringify(o));}catch(e){}}
 function nomeAluno(){const n=(lerPerfil().nome||'').trim();return n||NOME_PADRAO;}
 function avatarAluno(){return lerPerfil().avatar||AVATAR_PADRAO;}
-function aplicarPerfil(c){c=c||document;c.querySelectorAll('[data-aluno-nome]').forEach(e=>e.textContent=nomeAluno());c.querySelectorAll('[data-aluno-avatar]').forEach(e=>e.textContent=avatarAluno());
+/* ── Avatares de pessoa: tom de pele e gênero (padrão Unicode) ── */
+const AV_TONS=[['','amarelo, sem tom definido'],['\u{1F3FB}','pele clara'],['\u{1F3FC}','pele média-clara'],['\u{1F3FD}','pele média'],['\u{1F3FE}','pele média-escura'],['\u{1F3FF}','pele escura']];
+const AV_GENS=[['f','Feminino'],['m','Masculino'],['n','Neutro']];
+const AV_BASE={f:'👩',m:'👨',n:'🧑'}, AV_SINAL={f:'‍♀️',m:'‍♂️',n:''}, ZWJ='‍';
+const AV_FIG={
+ pessoas:[
+  {t:'obj',o:'💻',nome:{f:'Mulher programando',m:'Homem programando',n:'Pessoa programando'}},
+  {t:'sinal',b:'👱',nome:{f:'Mulher loira',m:'Homem loiro',n:'Pessoa loira'}},
+  {t:'obj',o:'🦰',nome:{f:'Mulher ruiva',m:'Homem ruivo',n:'Pessoa ruiva'}},
+  {t:'obj',o:'🦱',nome:{f:'Mulher de cabelo cacheado',m:'Homem de cabelo cacheado',n:'Pessoa de cabelo cacheado'}},
+  {t:'obj',o:'🦳',nome:{f:'Mulher de cabelo branco',m:'Homem de cabelo branco',n:'Pessoa de cabelo branco'}},
+  {t:'obj',o:'🦲',nome:{f:'Mulher careca',m:'Homem careca',n:'Pessoa careca'}}],
+ heroi:[
+  {t:'sinal',b:'🦸',nome:{f:'Super-heroína',m:'Super-herói',n:'Pessoa super-heroína'}},
+  {t:'sinal',b:'🧙',nome:{f:'Maga',m:'Mago',n:'Pessoa maga'}},
+  {t:'sinal',b:'🧝',nome:{f:'Elfa',m:'Elfo',n:'Pessoa elfa'}},
+  {t:'obj',o:'🚀',nome:{f:'Astronauta (mulher)',m:'Astronauta (homem)',n:'Astronauta'}},
+  {t:'tom',b:'🥷',nome:{f:'Ninja',m:'Ninja',n:'Ninja'}}]};
+function montarAvatar(f,g,tom){if(f.t==='obj')return AV_BASE[g]+tom+ZWJ+f.o;if(f.t==='sinal')return f.b+tom+AV_SINAL[g];return f.b+tom;}
+function avPrefs(){const p=lerPerfil();return {tom:p.avTom||'',gen:p.avGen||'n'};}
+function avAjustar(k,v){const p=lerPerfil();p[k]=v;gravarPerfil(p);renderAvatares(document);aplicarPerfil(document);}
+function renderAvatares(c){const tons=c.querySelector('#avatar-tons');if(!tons)return;const {tom,gen}=avPrefs();
+  const btn=(cls,attr,txt,label,ativo,fn)=>`<button type="button" class="${cls}${ativo?' active':''}" ${attr} aria-pressed="${ativo}" title="${label}" aria-label="${label}" onclick="${fn}">${txt}</button>`;
+  tons.innerHTML=AV_TONS.map(([t,n])=>btn('avatar-tom','data-tom="'+t+'"','✋'+t,'Tom de pele: '+n,t===tom,"avAjustar('avTom','"+t+"')")).join('');
+  c.querySelector('#avatar-generos').innerHTML=AV_GENS.map(([g,n])=>btn('avatar-gen','data-gen="'+g+'"',n,'Gênero: '+n,g===gen,"avAjustar('avGen','"+g+"')")).join('');
+  const nomeTom=(AV_TONS.find(x=>x[0]===tom)||AV_TONS[0])[1];
+  for(const [grupo,id] of [['pessoas','#avatares-pessoas'],['heroi','#avatares-heroi']]){const el=c.querySelector(id);if(!el)continue;
+    el.innerHTML=AV_FIG[grupo].map(f=>{const a=montarAvatar(f,gen,tom);const n=f.nome[gen]+(tom?', '+nomeTom:'');return `<button type="button" class="avatar-opt" data-avatar="${a}" onclick="escolherAvatar(this.dataset.avatar)" title="${n}" aria-label="${n}">${a}</button>`;}).join('');}}
+function aplicarPerfil(c){c=c||document;if(c.querySelector&&c.querySelector('#avatar-tons')&&!c.querySelector('#avatar-tons').children.length)renderAvatares(c);c.querySelectorAll('[data-aluno-nome]').forEach(e=>e.textContent=nomeAluno());c.querySelectorAll('[data-aluno-avatar]').forEach(e=>e.textContent=avatarAluno());
   const inp=c.querySelector('#perfil-nome');if(inp&&document.activeElement!==inp)inp.value=lerPerfil().nome||'';
   c.querySelectorAll('.avatar-opt').forEach(b=>b.classList.toggle('active',b.dataset.avatar===avatarAluno()));}
 function salvarNome(v){const p=lerPerfil();p.nome=v.slice(0,40);gravarPerfil(p);aplicarPerfil(document);}
