@@ -28,6 +28,7 @@ function loadTab(t){
 }
 function irAncora(a){const el=document.getElementById(a);if(!el)return;el.style.scrollMarginTop='90px';el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('ancora-destaque');setTimeout(()=>el.classList.remove('ancora-destaque'),2200);}
 function switchTab(t,a){
+  if(t!=='inicio'&&document.getElementById(t)&&precisaCracha()){bloquearSemCracha(t,a);t='inicio';a='perfil';}
   const panel=document.getElementById(t);if(!panel)return;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id===t));
@@ -89,6 +90,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   try{const st=localStorage.getItem(TEMA_KEY);if(st)document.documentElement.setAttribute('data-theme',st);}catch(e){}
   initMermaid();
   const inicial=(location.hash||'').slice(1);
+  if(precisaCracha()&&!(document.getElementById(inicial)&&inicial!=='inicio'))setTimeout(()=>irAncora('perfil'),700);
   switchTab(document.getElementById(inicial)?inicial:'inicio');
   document.getElementById('theme-toggle').onclick=alternarTema;
   document.getElementById('focus-toggle').onclick=()=>document.body.classList.toggle('focus-mode');
@@ -116,7 +118,7 @@ function renderBuscas(c){c.querySelectorAll('.buscas:not([data-ok])').forEach(b=
 function lerPassos(){try{return JSON.parse(localStorage.getItem(PASSOS_KEY)||'{}');}catch(e){return {};}}
 function gravarPassos(o){try{localStorage.setItem(PASSOS_KEY,JSON.stringify(o));}catch(e){}}
 function restaurarPassos(c){const s=lerPassos();c.querySelectorAll('.check-passo input[data-passo]').forEach(i=>{i.checked=!!s[i.dataset.passo];i.closest('.check-passo').classList.toggle('feito',i.checked);});}
-function marcarPasso(i){const s=lerPassos();s[i.dataset.passo]=i.checked;gravarPassos(s);i.closest('.check-passo').classList.toggle('feito',i.checked);atualizarProgresso();if(i.checked)showToast('✅ Passo concluído!');}
+function marcarPasso(i){const s=lerPassos();s[i.dataset.passo]=i.checked;gravarPassos(s);atualizarCracha();i.closest('.check-passo').classList.toggle('feito',i.checked);atualizarProgresso();if(i.checked)showToast('✅ Passo concluído!');}
 function atualizarProgresso(){document.querySelectorAll('.progresso').forEach(p=>{const area=p.closest('.tab-panel')||document;const todos=area.querySelectorAll('.check-passo input[data-passo]');if(!todos.length)return;const feitos=[...todos].filter(i=>i.checked).length;p.querySelector('.barra span').style.width=(100*feitos/todos.length)+'%';p.querySelector('.conta').textContent=feitos+' de '+todos.length+' passos';});}
 function zerarPassos(){gravarPassos({});document.querySelectorAll('.check-passo input').forEach(i=>{i.checked=false;i.closest('.check-passo').classList.remove('feito');});atualizarProgresso();}
 
@@ -128,7 +130,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('.os-btn[data-os]
 /* ── Perfil: nome e avatar (salvos só neste navegador, nada é enviado) ── */
 function lerPerfil(){try{return JSON.parse(localStorage.getItem(PERFIL_KEY)||'{}');}catch(e){return {};}}
 function gravarPerfil(o){try{localStorage.setItem(PERFIL_KEY,JSON.stringify(o));}catch(e){}}
-function nomeAluno(){const n=(lerPerfil().nome||'').trim();return n||NOME_PADRAO;}
+function genAluno(){return lerPerfil().avGen||'n';}
+function porGenero(f,m,n){const g=genAluno();return g==='f'?f:g==='m'?m:n;}
+function nomeAluno(){const n=(lerPerfil().nome||'').trim();return n||porGenero('Arquiteta','Arquiteto',NOME_PADRAO);}
+function cargoAluno(){return porGenero('Arquiteta de Software','Arquiteto de Software','Arquiteto(a) de Software');}
 function avatarAluno(){return lerPerfil().avatar||AVATAR_PADRAO;}
 /* ── Avatares de pessoa: tom de pele e gênero (padrão Unicode) ── */
 const AV_TONS=[['','amarelo, sem tom definido'],['\u{1F3FB}','pele clara'],['\u{1F3FC}','pele média-clara'],['\u{1F3FD}','pele média'],['\u{1F3FE}','pele média-escura'],['\u{1F3FF}','pele escura']];
@@ -160,9 +165,11 @@ function renderAvatares(c){const tons=c.querySelector('#avatar-tons');if(!tons)r
     el.innerHTML=AV_FIG[grupo].map(f=>{const a=montarAvatar(f,gen,tom);const n=f.nome[gen]+(tom?', '+nomeTom:'');return `<button type="button" class="avatar-opt" data-avatar="${a}" onclick="escolherAvatar(this.dataset.avatar)" title="${n}" aria-label="${n}">${a}</button>`;}).join('');}}
 function aplicarPerfil(c){c=c||document;if(c.querySelector&&c.querySelector('#avatar-tons')&&!c.querySelector('#avatar-tons').children.length)renderAvatares(c);c.querySelectorAll('[data-aluno-nome]').forEach(e=>e.textContent=nomeAluno());c.querySelectorAll('[data-aluno-avatar]').forEach(e=>e.textContent=avatarAluno());
   const inp=c.querySelector('#perfil-nome');if(inp&&document.activeElement!==inp)inp.value=lerPerfil().nome||'';
-  c.querySelectorAll('.avatar-opt').forEach(b=>b.classList.toggle('active',b.dataset.avatar===avatarAluno()));}
+  c.querySelectorAll('.avatar-opt').forEach(b=>b.classList.toggle('active',b.dataset.avatar===avatarAluno()));
+  const g=genAluno();c.querySelectorAll('[data-gn]').forEach(e=>e.textContent=e.dataset['g'+g]||e.dataset.gn);
+  c.querySelectorAll('[data-aluno-cargo]').forEach(e=>e.textContent=cargoAluno());atualizarCracha();}
 function salvarNome(v){const p=lerPerfil();p.nome=v.slice(0,40);gravarPerfil(p);aplicarPerfil(document);}
-function escolherAvatar(a){const p=lerPerfil();p.avatar=a;gravarPerfil(p);aplicarPerfil(document);showToast(a+' Avatar escolhido!');}
+function escolherAvatar(a){const p=lerPerfil();p.avatar=a;p.avatarEscolhido=true;gravarPerfil(p);aplicarPerfil(document);showToast(a+' Avatar escolhido!');}
 
 /* ── Exercício de decisão: escolha do time, alternativa válida ou errada ── */
 const ICONE_DEC={time:'🟢',alt:'🟠',errada:'🔴'};
@@ -205,3 +212,42 @@ window.addEventListener('DOMContentLoaded',()=>{let so=null;try{so=localStorage.
   window.addEventListener('load',ligar);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus-mode'))alternarLeitura(false);},true);
 })();
+
+
+/* ── Crachá: prévia, obrigatório na primeira visita, download em PNG ── */
+function armazenamentoOk(){try{localStorage.setItem('amaTeste','1');localStorage.removeItem('amaTeste');return true;}catch(e){return false;}}
+function crachaFeito(){return !!lerPerfil().crachaPronto;}
+function crachaCompleto(){const p=lerPerfil();return (p.nome||'').trim().length>=2&&!!p.avatarEscolhido;}
+function precisaCracha(){return armazenamentoOk()&&!crachaFeito();}
+let abaPendente=null;
+function atualizarCracha(){
+  document.body.classList.toggle('cracha-ok',!precisaCracha());
+  const nome=(lerPerfil().nome||'').trim();
+  document.querySelectorAll('[data-cracha-nome]').forEach(e=>e.textContent=nome||'Seu nome aqui');
+  const n=Object.values(lerPassos()).filter(Boolean).length;
+  document.querySelectorAll('[data-cracha-prog]').forEach(e=>e.textContent=n+(n===1?' passo concluído':' passos concluídos')+' no ODA');
+  const bt=document.getElementById('cracha-pronto'),st=document.getElementById('cracha-status');
+  if(bt){const ok=crachaCompleto();bt.disabled=!ok&&!crachaFeito();
+    bt.textContent=crachaFeito()?'✅ Crachá pronto':'✅ Crachá pronto: começar'+(abaPendente&&abaPendente[0]!=='ambiente'?'':' pela aba 🧰 Ambiente');}
+  if(st){const p=lerPerfil();const falta=[];if((p.nome||'').trim().length<2)falta.push('o nome');if(!p.avatarEscolhido)falta.push('um avatar');
+    st.textContent=!armazenamentoOk()?'Este navegador não está guardando dados (por exemplo, numa janela anônima): o crachá não vai ficar salvo, e as abas ficam liberadas.':crachaFeito()?'Crachá salvo. Você pode mudar o nome e o avatar quando quiser.':falta.length?'Falta '+falta.join(' e ')+'.':'Tudo certo: clique em Crachá pronto.';}
+}
+function crachaPronto(){if(!crachaCompleto()&&!crachaFeito())return;const p=lerPerfil();p.crachaPronto=true;gravarPerfil(p);atualizarCracha();
+  const [t,a]=abaPendente||['ambiente',null];abaPendente=null;showToast('🪪 Crachá pronto. Bom trabalho, '+nomeAluno()+'!');switchTab(t,a||undefined);}
+function bloquearSemCracha(t,a){abaPendente=[t,a||null];showToast('🪪 Falta só o seu crachá: nome e avatar.');
+  setTimeout(()=>{irAncora('perfil');atualizarCracha();},400);}
+function baixarCracha(){
+  const W=600,H=900,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const cs=getComputedStyle(document.documentElement),prim=(cs.getPropertyValue('--primary')||'#0284c7').trim(),FONT=getComputedStyle(document.body).fontFamily;
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();};
+  x.fillStyle='#ffffff';rr(0,0,W,H,36);x.fill();x.strokeStyle='#cbd5e1';x.lineWidth=3;x.stroke();
+  x.fillStyle='#e2e8f0';rr(W/2-60,28,120,22,11);x.fill();
+  x.fillStyle=prim;x.fillRect(0,80,W,120);x.fillStyle='#fff';x.textAlign='center';x.font='800 52px '+FONT;x.fillText('PagUai',W/2,145);x.font='500 22px '+FONT;x.fillText('Pagamento sem complicação, uai!',W/2,182);
+  x.font='190px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.fillText(avatarAluno(),W/2,440);
+  x.fillStyle='#0f172a';let nome=(lerPerfil().nome||'').trim()||nomeAluno();let fs=46;x.font='800 '+fs+'px '+FONT;while(x.measureText(nome).width>W-60&&fs>24){fs-=2;x.font='800 '+fs+'px '+FONT;}x.fillText(nome,W/2,540);
+  x.fillStyle=prim;x.font='700 30px '+FONT;x.fillText(cargoAluno(),W/2,590);x.fillStyle='#475569';x.font='500 26px '+FONT;x.fillText('Time de Arquitetura',W/2,630);
+  const n=Object.values(lerPassos()).filter(Boolean).length;x.fillStyle='#f1f5f9';rr(70,670,W-140,56,14);x.fill();x.fillStyle='#0f172a';x.font='600 24px '+FONT;x.fillText(n+(n===1?' passo concluído':' passos concluídos')+' no ODA',W/2,706);
+  x.strokeStyle='#cbd5e1';x.setLineDash([8,8]);x.beginPath();x.moveTo(40,780);x.lineTo(W-40,780);x.stroke();x.setLineDash([]);
+  x.fillStyle='#64748b';x.font='500 20px '+FONT;x.fillText('Empresa fictícia · Arquitetura de Microsserviços e APIs',W/2,820);x.fillText('PUC Minas',W/2,850);
+  c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='cracha-paguai.png';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);showToast('⬇️ Crachá baixado!');},'image/png');
+}
