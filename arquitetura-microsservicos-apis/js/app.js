@@ -28,7 +28,7 @@ function loadTab(t){
 }
 function irAncora(a){const el=document.getElementById(a);if(!el)return;el.style.scrollMarginTop='90px';el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('ancora-destaque');setTimeout(()=>el.classList.remove('ancora-destaque'),2200);}
 function switchTab(t,a){
-  if(t!=='inicio'&&document.getElementById(t)&&precisaCracha()){bloquearSemCracha(t,a);t='inicio';a='perfil';}
+  if(t!=='inicio'&&document.getElementById(t)&&precisaCracha())avisarCracha();
   const panel=document.getElementById(t);if(!panel)return;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id===t));
@@ -90,7 +90,6 @@ window.addEventListener('DOMContentLoaded',()=>{
   try{const st=localStorage.getItem(TEMA_KEY);if(st)document.documentElement.setAttribute('data-theme',st);}catch(e){}
   initMermaid();
   const inicial=(location.hash||'').slice(1);
-  if(precisaCracha()&&!(document.getElementById(inicial)&&inicial!=='inicio'))setTimeout(()=>irAncora('perfil'),700);
   switchTab(document.getElementById(inicial)?inicial:'inicio');
   document.getElementById('theme-toggle').onclick=alternarTema;
   document.getElementById('focus-toggle').onclick=()=>document.body.classList.toggle('focus-mode');
@@ -218,7 +217,7 @@ window.addEventListener('DOMContentLoaded',()=>{let so=null;try{so=localStorage.
 function armazenamentoOk(){try{localStorage.setItem('amaTeste','1');localStorage.removeItem('amaTeste');return true;}catch(e){return false;}}
 function crachaFeito(){return !!lerPerfil().crachaPronto;}
 function crachaCompleto(){const p=lerPerfil();return (p.nome||'').trim().length>=2&&!!p.avatarEscolhido;}
-function precisaCracha(){return armazenamentoOk()&&!crachaFeito();}
+function precisaCracha(){return armazenamentoOk()&&!crachaFeito()&&!crachaCompleto();}
 let abaPendente=null;
 function atualizarCracha(){
   document.body.classList.toggle('cracha-ok',!precisaCracha());
@@ -228,14 +227,14 @@ function atualizarCracha(){
   document.querySelectorAll('[data-cracha-prog]').forEach(e=>e.textContent=n+(n===1?' passo concluído':' passos concluídos')+' no ODA');
   const bt=document.getElementById('cracha-pronto'),st=document.getElementById('cracha-status');
   if(bt){const ok=crachaCompleto();bt.disabled=!ok&&!crachaFeito();
-    bt.textContent=crachaFeito()?'✅ Crachá pronto':'✅ Crachá pronto: começar'+(abaPendente&&abaPendente[0]!=='ambiente'?'':' pela aba 🧰 Ambiente');}
+    bt.textContent='✅ Crachá pronto: começar pela aba 🧰 Ambiente';}
   if(st){const p=lerPerfil();const falta=[];if((p.nome||'').trim().length<2)falta.push('o nome');if(!p.avatarEscolhido)falta.push('um avatar');
-    st.textContent=!armazenamentoOk()?'Este navegador não está guardando dados (por exemplo, numa janela anônima): o crachá não vai ficar salvo, e as abas ficam liberadas.':crachaFeito()?'Crachá salvo. Você pode mudar o nome e o avatar quando quiser.':falta.length?'Falta '+falta.join(' e ')+'.':'Tudo certo: clique em Crachá pronto.';}
+    st.textContent=!armazenamentoOk()?'Este navegador não está guardando dados (por exemplo, numa janela anônima): o crachá não vai ficar salvo.':falta.length?'Falta '+falta.join(' e ')+'.':'Crachá salvo. Você pode mudar o nome e o avatar quando quiser.';}
 }
 function crachaPronto(){if(!crachaCompleto()&&!crachaFeito())return;const p=lerPerfil();p.crachaPronto=true;gravarPerfil(p);atualizarCracha();
-  const [t,a]=abaPendente||['ambiente',null];abaPendente=null;showToast('🪪 Crachá pronto. Bom trabalho, '+nomeAluno()+'!');switchTab(t,a||undefined);}
-function bloquearSemCracha(t,a){abaPendente=[t,a||null];showToast('🪪 Falta só o seu crachá: nome e avatar.');
-  setTimeout(()=>{irAncora('perfil');atualizarCracha();},400);}
+  showToast('🪪 Crachá pronto. Bom trabalho, '+nomeAluno()+'!');switchTab('ambiente');}
+let crachaAvisado=false;
+function avisarCracha(){if(crachaAvisado)return;crachaAvisado=true;setTimeout(()=>showToast('🪪 Dica: monte o seu crachá na aba Início, para o time chamar você pelo nome.'),600);}
 function baixarCracha(){
   const W=600,H=900,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const cs=getComputedStyle(document.documentElement),prim=(cs.getPropertyValue('--primary')||'#0284c7').trim(),FONT=getComputedStyle(document.body).fontFamily;
