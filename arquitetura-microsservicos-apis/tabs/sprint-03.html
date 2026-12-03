@@ -11,8 +11,8 @@
     <div class="msg"><span class="av" data-aluno-avatar>🧑‍🦲</span><div><div class="who"><span data-aluno-nome>Arquiteto(a)</span> (você · <span data-gf="arquiteta recém-contratada" data-gm="arquiteto recém-contratado" data-gn="arquiteto(a) recém-contratado(a)">arquiteto(a) recém-contratado(a)</span>)</div><div class="txt">Proposta: em vez de chamar Notificações, o pagamento só <strong>avisa que aconteceu</strong>. Um broker guarda o aviso e entrega uma cópia a cada interessado: Notificações manda o e-mail, o Extrato atualiza os próprios dados. E vamos derrubar cada peça de propósito para ver o que acontece.</div></div></div>
   </div>
   <div class="grid-3">
-    <div class="grid-card"><h5>🎯 Objetivos da sprint</h5><ul class="text-sm"><li>Descrever o funcionamento de filas, tópicos e brokers de mensageria.</li><li>Explicar como o RabbitMQ encaminha mensagens por exchanges e filas.</li><li>Reconhecer os mecanismos de confirmação, nova tentativa (retry) e dead letter.</li></ul></div>
-    <div class="grid-card"><h5>🛠️ O que você vai fazer</h5><p class="text-sm">Ver o evento <code>PagamentoAprovado</code> passar pelo RabbitMQ, derrubar Notificações, o Extrato, o monólito e o próprio broker, reprocessar a dead letter e escrever o ADR 0005.</p></div>
+    <div class="grid-card"><h5>🎯 Objetivos da sprint</h5><ul class="text-sm"><li>Descrever o funcionamento de filas, tópicos e brokers de mensageria.</li><li>Explicar como o <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> encaminha mensagens por exchanges e filas.</li><li>Reconhecer os mecanismos de confirmação, nova tentativa (retry) e dead letter.</li></ul></div>
+    <div class="grid-card"><h5>🛠️ O que você vai fazer</h5><p class="text-sm">Ver o evento <code>PagamentoAprovado</code> passar pelo <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, derrubar Notificações, o Extrato, o monólito e o próprio broker, reprocessar a dead letter e escrever o ADR 0005.</p></div>
     <div class="grid-card"><h5>⏱️ Tempo estimado</h5><p class="text-sm">Laboratório <span class="camada essencial">Essencial</span>: 120 a 150 min, incluindo o ADR. <span class="camada aprofundamento">Aprofundamento</span>: opcional.</p></div>
   </div>
 </div>
@@ -53,7 +53,7 @@
 
   <div class="deep-concept-box mt-3">
     <h3>🐇 O modelo do RabbitMQ: exchange, binding e fila</h3>
-    <p>No RabbitMQ, o produtor não publica direto numa fila. Ele publica numa <strong>exchange</strong>, com uma <strong>chave de roteamento</strong> (routing key). Cada fila se liga à exchange por um <strong>binding</strong>, que diz quais chaves ela quer receber. Na PagUai, a exchange <code>paguai.eventos</code> é do tipo <strong>topic</strong>: a fila <code>notificacoes</code> assina <code>pagamento.aprovado</code>, e a fila <code>extrato</code> assina <code>pagamento.aprovado</code> e <code>conta.aberta</code>. Uma fila por consumidor transforma a exchange num tópico: cada serviço recebe a sua cópia.</p>
+    <p>No <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, o produtor não publica direto numa fila. Ele publica numa <strong>exchange</strong>, com uma <strong>chave de roteamento</strong> (routing key). Cada fila se liga à exchange por um <strong>binding</strong>, que diz quais chaves ela quer receber. Na PagUai, a exchange <code>paguai.eventos</code> é do tipo <strong>topic</strong>: a fila <code>notificacoes</code> assina <code>pagamento.aprovado</code>, e a fila <code>extrato</code> assina <code>pagamento.aprovado</code> e <code>conta.aberta</code>. Uma fila por consumidor transforma a exchange num tópico: cada serviço recebe a sua cópia.</p>
   </div>
   <div class="table-wrap"><table>
     <thead><tr><th>Tipo de exchange</th><th>Como escolhe as filas</th></tr></thead>
@@ -93,18 +93,18 @@
 <div class="card">
   <div class="card-title">📐 A arquitetura desta sprint</div>
   <h4 class="diag-title" id="d-08">📐 D-08 <span class="dt-type">C4 · Contêineres</span> O pagamento publica; Notificações e Extrato consomem</h4>
-  <p class="text-sm text-muted" style="margin:4px 0 8px"><strong>👀 Como ler:</strong> as setas tracejadas são eventos, que passam pelo RabbitMQ. Nenhum serviço chama outro para avisar de um pagamento. Repare que o Extrato não tem mais seta para o monólito, e que cada serviço tem o seu banco.</p>
+  <p class="text-sm text-muted" style="margin:4px 0 8px"><strong>👀 Como ler:</strong> as setas tracejadas são eventos, que passam pelo <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>. Nenhum serviço chama outro para avisar de um pagamento. Repare que o Extrato não tem mais seta para o monólito, e que cada serviço tem o seu banco.</p>
   <div class="mermaid-box" data-code='flowchart TB
-  cliente(["👤 App, portal do lojista<br/>Scalar e arquivo .http"])
-  gw["<b>PagUai.Gateway</b> · YARP · :8080"]
+  cliente(["👤 App, portal do lojista<br/><a class="ext" href="https://scalar.com/" target="_blank" rel="noopener">Scalar</a> e arquivo .http"])
+  gw["<b>PagUai.Gateway</b> · <a class="ext" href="https://learn.microsoft.com/pt-br/aspnet/core/fundamentals/servers/yarp/yarp-overview" target="_blank" rel="noopener">YARP</a> · :8080"]
   api["<b>PagUai.Api</b> (monólito modular) · :8081<br/>Contas · Pagamentos · Cobranças · Antifraude"]
   mq{{"<b>RabbitMQ</b> · exchange paguai.eventos (topic)<br/>filas notificacoes e extrato, com .retry e .dlq"}}
   ext["<b>PagUai.Extrato</b> · :8082<br/>modelo de leitura"]
   notif["<b>PagUai.Notificacoes</b><br/>Worker Service, sem HTTP"]
-  dbp[("PostgreSQL<br/>database paguai")]
+  dbp[("<a class="ext" href="https://www.postgresql.org/docs/" target="_blank" rel="noopener">PostgreSQL</a><br/>database paguai")]
   dbe[("database extrato")]
   dbn[("database notificacoes")]
-  mail["📧 Mailpit"]
+  mail["📧 <a class="ext" href="https://mailpit.axllent.org/" target="_blank" rel="noopener">Mailpit</a>"]
   cliente -->|"HTTP/JSON"| gw
   gw -->|"GET /contas/{id}/extrato"| ext
   gw -->|"todo o resto"| api
@@ -173,9 +173,9 @@
     <span class="phase on">7 · ADR 0005</span>
   </div>
 
-  <div class="info-banner"><strong>☁️ No Codespaces?</strong> Os endereços <code>localhost</code> que esta sprint manda abrir no navegador abrem pela aba <strong>Ports</strong> do VS Code, no ícone de globo da porta. No terminal, o <code>curl http://localhost:...</code> funciona igual. Detalhes na aba Ambiente, em <a href="#" onclick="switchTab('ambiente');setTimeout(()=>irAncora('caminho-b'),400);return false;">Alternativa: GitHub Codespaces</a>.</div>
+  <div class="info-banner"><strong>☁️ No <a class="ext" href="https://docs.github.com/pt/codespaces" target="_blank" rel="noopener">Codespaces</a>?</strong> Os endereços <code>localhost</code> que esta sprint manda abrir no navegador abrem pela aba <strong>Ports</strong> do VS Code, no ícone de globo da porta. No terminal, o <code>curl http://localhost:...</code> funciona igual. Detalhes na aba Ambiente, em <a href="#" onclick="switchTab('ambiente');setTimeout(()=>irAncora('caminho-b'),400);return false;">Alternativa: GitHub Codespaces</a>.</div>
 
-  <div class="info-banner"><strong>🔀 O que mudou desde a Sprint 2?</strong> No VS Code, abra o <strong>Git Graph</strong>, clique na tag <code>sprint-02</code> e, segurando <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> no macOS), na tag <code>sprint-03</code>. No navegador: <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/compare/sprint-02..sprint-03" target="_blank" rel="noopener">comparação sprint-02..sprint-03 no GitHub</a>. No terminal: <code>git diff sprint-02 sprint-03 --stat</code>. Quando usar cada um: <a class="ext" href="#tecnologias" onclick="switchTab('tecnologias','f-comparar');return false;">ficha de comparar versões</a>.</div>
+  <div class="info-banner"><strong>🔀 O que mudou desde a Sprint 2?</strong> No VS Code, abra o <strong><a class="ext" href="https://marketplace.visualstudio.com/items?itemName=mhutchie.git-graph" target="_blank" rel="noopener">Git Graph</a></strong>, clique na tag <code>sprint-02</code> e, segurando <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> no macOS), na tag <code>sprint-03</code>. No navegador: <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/compare/sprint-02..sprint-03" target="_blank" rel="noopener">comparação sprint-02..sprint-03 no GitHub</a>. No terminal: <code>git diff sprint-02 sprint-03 --stat</code>. Quando usar cada um: <a class="ext" href="#tecnologias" onclick="switchTab('tecnologias','f-comparar');return false;">ficha de comparar versões</a>.</div>
 
   <div class="step-box" id="s3-fase-0">
     <h4><span class="step-num">0</span> Atualizar o seu fork para a Sprint 3 <span class="tempo">⏱️ 10 min</span></h4>
@@ -183,7 +183,7 @@
 docker compose down -v
 git checkout sprint-03</pre></div>
     <p>O <code>-v</code> apaga o volume do banco: os serviços e os bancos mudaram, e os dados são fictícios.</p>
-    <div class="info-banner"><strong>💡 Repare:</strong> agora são sete contêineres. Com menos de 8 GB de RAM, prefira o GitHub Codespaces.</div>
+    <div class="info-banner"><strong>💡 Repare:</strong> agora são sete contêineres. Com menos de 8 GB de RAM, prefira o <a class="ext" href="https://docs.github.com/pt/codespaces" target="_blank" rel="noopener">GitHub Codespaces</a>.</div>
     <label class="check-passo"><input type="checkbox" data-passo="s3-atualizar" onchange="marcarPasso(this)"> Fork na Sprint 3</label>
   </div>
 
@@ -192,13 +192,13 @@ git checkout sprint-03</pre></div>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose up -d --build
 docker compose ps</pre></div>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> sete contêineres: <code>paguai-gateway</code>, <code>paguai-api</code>, <code>paguai-extrato</code>, <code>paguai-notificacoes</code>, <code>paguai-rabbitmq</code>, <code>paguai-postgres</code> e <code>paguai-mailpit</code>. Na Sprint 0 eram três.</div>
-    <p>Abra a interface do RabbitMQ em <a class="ext" href="http://localhost:15672" target="_blank" rel="noopener">localhost:15672</a> (usuário <code>paguai</code>, senha <code>paguai_dev_123</code>):</p>
+    <p>Abra a interface do <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> em <a class="ext" href="http://localhost:15672" target="_blank" rel="noopener">localhost:15672</a> (usuário <code>paguai</code>, senha <code>paguai_dev_123</code>):</p>
     <ol class="step-number-list">
       <li>Aba <strong>Exchanges</strong> → <code>paguai.eventos</code> → <strong>Bindings</strong>: quais filas assinam quais chaves?</li>
       <li>Aba <strong>Queues and Streams</strong>: as filas <code>notificacoes</code> e <code>extrato</code>, cada uma com a sua <code>.retry</code> e a sua <code>.dlq</code>.</li>
       <li>Aba <strong>Connections</strong>: <code>paguai-api (monolito)</code>, <code>paguai-extrato</code> e <code>paguai-notificacoes</code>.</li>
     </ol>
-    <div class="esperado"><strong>✅ Resultado esperado:</strong> <code>notificacoes</code> ligada a <code>pagamento.aprovado</code>; <code>extrato</code> ligada a <code>pagamento.aprovado</code> e a <code>conta.aberta</code>. Quem criou tudo isso foi o próprio RabbitMQ, ao subir, a partir de <code>infra/rabbitmq/definitions.json</code>.</div>
+    <div class="esperado"><strong>✅ Resultado esperado:</strong> <code>notificacoes</code> ligada a <code>pagamento.aprovado</code>; <code>extrato</code> ligada a <code>pagamento.aprovado</code> e a <code>conta.aberta</code>. Quem criou tudo isso foi o próprio <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, ao subir, a partir de <code>infra/rabbitmq/definitions.json</code>.</div>
     <p class="text-sm">📇 O que é o RabbitMQ e quais são as opções: <a class="ext" href="#tecnologias" onclick="switchTab('tecnologias','f-rabbitmq');return false;">Ficha da tecnologia: RabbitMQ</a>.</p>
     <label class="check-passo"><input type="checkbox" data-passo="s3-broker" onchange="marcarPasso(this)"> Encontrei a exchange, as filas e os bindings</label>
   </div>
@@ -209,17 +209,17 @@ docker compose ps</pre></div>
       <div class="pergunta voz-prof-inline"><span class="av-prof av-prof-sm"><img src="img/prof-wellington.jpg" alt="Prof. Wellington"></span><span><strong>Prof. Wellington:</strong> <span data-aluno-nome>Arquiteto(a)</span>, preveja antes de rodar: se o serviço de Notificações estiver parado, o PIX funciona? E o e-mail, chega quando?</span></div>
       <textarea placeholder="Escreva o seu palpite aqui (fica só na tela, não é enviado)."></textarea>
       <button class="btn mt-2" onclick="revelarPrevisao(this)">👀 Revelar</button>
-      <div class="resposta"><strong>O PIX funciona, e o e-mail chega quando Notificações voltar.</strong> O pagamento não chama Notificações: ele publica o evento, e o RabbitMQ guarda a mensagem na fila <code>notificacoes</code> até alguém consumir. Isso é o fim do <strong>acoplamento no tempo</strong>.</div>
+      <div class="resposta"><strong>O PIX funciona, e o e-mail chega quando Notificações voltar.</strong> O pagamento não chama Notificações: ele publica o evento, e o <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> guarda a mensagem na fila <code>notificacoes</code> até alguém consumir. Isso é o fim do <strong>acoplamento no tempo</strong>.</div>
     </div>
     <ol class="step-number-list">
-      <li>Pare Notificações e faça um PIX da Ana para a loja (no Scalar, em <a class="ext" href="http://localhost:8081" target="_blank" rel="noopener">localhost:8081</a>, ou com o <code>requests/paguai.http</code>):
+      <li>Pare Notificações e faça um PIX da Ana para a loja (no <a class="ext" href="https://scalar.com/" target="_blank" rel="noopener">Scalar</a>, em <a class="ext" href="http://localhost:8081" target="_blank" rel="noopener">localhost:8081</a>, ou com o <code>requests/paguai.http</code>):
         <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop notificacoes</pre></div>
-        <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX responde <code>201</code>. No Mailpit (<a class="ext" href="http://localhost:8025" target="_blank" rel="noopener">localhost:8025</a>), nenhum e-mail novo. No RabbitMQ, a fila <code>notificacoes</code> mostra <strong>1</strong> mensagem em <em>Ready</em>.</div>
+        <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX responde <code>201</code>. No <a class="ext" href="https://mailpit.axllent.org/" target="_blank" rel="noopener">Mailpit</a> (<a class="ext" href="http://localhost:8025" target="_blank" rel="noopener">localhost:8025</a>), nenhum e-mail novo. No <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, a fila <code>notificacoes</code> mostra <strong>1</strong> mensagem em <em>Ready</em>.</div>
       </li>
       <li>Veja a mensagem sem tirá-la da fila: na fila <code>notificacoes</code>, seção <strong>Get messages</strong>, escolha <em>Ack Mode: Nack message requeue true</em> e clique em <strong>Get Message(s)</strong>.
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o envelope do evento: <code>id</code>, <code>tipo</code> (<code>PagamentoAprovado</code>), <code>versao</code>, <code>ocorridoEm</code> e <code>dados</code>, com os titulares e o valor. É o formato descrito em <code>contratos/eventos.asyncapi.yaml</code>.</div>
       </li>
-      <li>Religue Notificações e olhe o Mailpit de novo:
+      <li>Religue Notificações e olhe o <a class="ext" href="https://mailpit.axllent.org/" target="_blank" rel="noopener">Mailpit</a> de novo:
         <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose start notificacoes
 docker compose logs notificacoes --tail 10</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> dois e-mails, um para a Ana ("Você enviou...") e um para a loja ("Você recebeu..."), e a fila volta a <strong>0</strong>.</div>
@@ -230,7 +230,7 @@ curl -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX aparece no extrato. O Extrato não perguntou nada ao monólito: ele recebeu o mesmo evento, pela fila <code>extrato</code>, e gravou no próprio banco. O <code>saldoEm</code> é o momento do último fato aplicado ao saldo.</div>
       </li>
     </ol>
-    <p class="text-sm">📇 O que é o AsyncAPI, o contrato dos eventos: <a class="ext" href="#tecnologias" onclick="switchTab('tecnologias','f-asyncapi');return false;">Ficha da tecnologia: AsyncAPI</a>.</p>
+    <p class="text-sm">📇 O que é o <a class="ext" href="https://www.asyncapi.com/docs" target="_blank" rel="noopener">AsyncAPI</a>, o contrato dos eventos: <a class="ext" href="#tecnologias" onclick="switchTab('tecnologias','f-asyncapi');return false;">Ficha da tecnologia: AsyncAPI</a>.</p>
     <label class="check-passo"><input type="checkbox" data-passo="s3-evento" onchange="marcarPasso(this)"> Vi o evento esperar na fila e ser consumido</label>
   </div>
 
@@ -239,13 +239,13 @@ curl -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div>
     <p>No <code>docker-compose.yml</code>, no serviço <code>notificacoes</code>, troque <code>Notificacoes__SimularFalha: "false"</code> por <code>"true"</code> e aplique:</p>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose up -d notificacoes
 docker compose logs -f notificacoes</pre></div>
-    <p>Deixe os logs abertos e, em outro terminal ou no Scalar, faça outro PIX da Ana.</p>
-    <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX responde <code>201</code>, e o saldo muda. Nos logs: "Tentativa 1 de 3 falhou... Nova tentativa em 5 s", depois a 2 e a 3, e por fim "Enviada para notificacoes.dlq". No RabbitMQ, a fila <code>notificacoes.dlq</code> fica com <strong>1</strong> mensagem. Até a Sprint 2, esta mesma falha desfazia o PIX.</div>
+    <p>Deixe os logs abertos e, em outro terminal ou no <a class="ext" href="https://scalar.com/" target="_blank" rel="noopener">Scalar</a>, faça outro PIX da Ana.</p>
+    <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX responde <code>201</code>, e o saldo muda. Nos logs: "Tentativa 1 de 3 falhou... Nova tentativa em 5 s", depois a 2 e a 3, e por fim "Enviada para notificacoes.dlq". No <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, a fila <code>notificacoes.dlq</code> fica com <strong>1</strong> mensagem. Até a Sprint 2, esta mesma falha desfazia o PIX.</div>
     <details class="partes"><summary>🔍 Entenda o caminho da mensagem, passo a passo</summary>
       <table class="partes-tab">
         <tr><td><code>notificacoes</code></td><td>Notificações recebe e falha. Em vez de confirmar, publica uma cópia em <code>notificacoes.retry</code> com o número da próxima tentativa e confirma a original</td></tr>
         <tr><td><code>notificacoes.retry</code></td><td>ninguém consome; a mensagem espera o tempo de vida da fila (5 s) e volta sozinha para <code>notificacoes</code></td></tr>
-        <tr><td><code>notificacoes.dlq</code></td><td>na 3ª falha, Notificações rejeita a mensagem, e o RabbitMQ a manda para a dead letter configurada na fila</td></tr>
+        <tr><td><code>notificacoes.dlq</code></td><td>na 3ª falha, Notificações rejeita a mensagem, e o <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> a manda para a dead letter configurada na fila</td></tr>
       </table>
     </details>
     <p>Pare os logs com <kbd>Ctrl</kbd>+<kbd>C</kbd>.</p>
@@ -261,7 +261,7 @@ docker compose logs -f notificacoes</pre></div>
         <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose exec rabbitmq rabbitmqctl set_parameter shovel reprocessar-notificacoes '{"src-uri":"amqp://","src-queue":"notificacoes.dlq","dest-uri":"amqp://","dest-queue":"notificacoes","src-delete-after":"queue-length"}'</pre></div>
       </li>
     </ol>
-    <div class="esperado"><strong>✅ Resultado esperado:</strong> a dead letter volta a <strong>0</strong>, e os dois e-mails daquele PIX chegam no Mailpit. Nenhum aviso se perdeu: ele só esperou alguém corrigir o problema.</div>
+    <div class="esperado"><strong>✅ Resultado esperado:</strong> a dead letter volta a <strong>0</strong>, e os dois e-mails daquele PIX chegam no <a class="ext" href="https://mailpit.axllent.org/" target="_blank" rel="noopener">Mailpit</a>. Nenhum aviso se perdeu: ele só esperou alguém corrigir o problema.</div>
     <div class="na-empresa"><strong>🏢 Na empresa</strong>Uma dead letter com mensagens é um alarme: alguém precisa ser avisado (Sprint 10, observabilidade). Antes de reprocessar, o time descobre a causa; reprocessar sem corrigir só manda a mensagem de volta para a dead letter. E reprocessar pode entregar de novo algo que já tinha dado certo, por isso a idempotência importa.</div>
     <label class="check-passo"><input type="checkbox" data-passo="s3-reprocessar" onchange="marcarPasso(this)"> Reprocessei a dead letter</label>
   </div>
@@ -320,7 +320,7 @@ git push -u origin minha-sprint-03</pre></div>
           <h5>ADR 0005 · Como os serviços conversam por eventos (mensageria) <span class="status">aceita · Sprint 3</span></h5>
           <p><b>Proposta e aprovação:</b> proposto <span data-gf="pela arquiteta" data-gm="pelo arquiteto" data-gn="pelo(a) arquiteto(a)">pelo(a) arquiteto(a)</span> <span data-aluno-nome>Arquiteto(a)</span>, com Rafa e Joana; aprovado por Helena Rocha, Coordenadora de Arquitetura.</p>
           <p><b>Contexto:</b> desde a Sprint 0, a notificação roda dentro da transação do PIX, e uma falha no e-mail desfaz o pagamento; os módulos da Sprint 1 não mudaram isso. O Extrato da Sprint 2 faz três chamadas HTTP ao monólito e depende dele estar no ar e rápido.</p>
-          <p><b>Decisão:</b> Pagamentos e Contas <strong>publicam eventos</strong> (<code>PagamentoAprovado</code>, <code>ContaAberta</code>) no RabbitMQ, <strong>depois do commit</strong>, na exchange <code>paguai.eventos</code> (topic). Cada consumidor tem a sua fila. Notificações sai do monólito e vira um serviço próprio, com banco próprio. O Extrato passa a manter um <strong>modelo de leitura</strong> com os eventos e deixa de chamar o monólito; o Extrato antigo é apagado. O evento leva o que os consumidores precisam (como os titulares), para eles não perguntarem de volta. O formato dos eventos está em <code>contratos/eventos.asyncapi.yaml</code>.</p>
+          <p><b>Decisão:</b> Pagamentos e Contas <strong>publicam eventos</strong> (<code>PagamentoAprovado</code>, <code>ContaAberta</code>) no <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, <strong>depois do commit</strong>, na exchange <code>paguai.eventos</code> (topic). Cada consumidor tem a sua fila. Notificações sai do monólito e vira um serviço próprio, com banco próprio. O Extrato passa a manter um <strong>modelo de leitura</strong> com os eventos e deixa de chamar o monólito; o Extrato antigo é apagado. O evento leva o que os consumidores precisam (como os titulares), para eles não perguntarem de volta. O formato dos eventos está em <code>contratos/eventos.asyncapi.yaml</code>.</p>
           <div class="table-wrap"><table>
             <thead><tr><th>Tema</th><th>Decisão</th></tr></thead>
             <tbody>
@@ -333,7 +333,7 @@ git push -u origin minha-sprint-03</pre></div>
               <tr><td>Biblioteca</td><td>Cliente oficial do RabbitMQ, para deixar visíveis ack, retry e dead letter</td></tr>
             </tbody>
           </table></div>
-          <p><b>Alternativas consideradas:</b> log de eventos, como o Kafka (válida; permite reler o histórico, mas pede mais operação e deixa retry e dead letter mais por conta do consumidor; pode voltar com outras necessidades); bibliotecas de mais alto nível, como MassTransit ou Wolverine (válidas; escondem os mecanismos que esta sprint quer mostrar); padrão Outbox já nesta sprint (adiado: resolve o dual write, mas acrescenta uma tabela e um publicador; registrado como próximo passo); chamada HTTP em segundo plano (rejeitada: sem fila durável, sem retry e com o acoplamento de volta).</p>
+          <p><b>Alternativas consideradas:</b> log de eventos, como o <a class="ext" href="https://kafka.apache.org/" target="_blank" rel="noopener">Kafka</a> (válida; permite reler o histórico, mas pede mais operação e deixa retry e dead letter mais por conta do consumidor; pode voltar com outras necessidades); bibliotecas de mais alto nível, como <a class="ext" href="https://masstransit.io/" target="_blank" rel="noopener">MassTransit</a> ou <a class="ext" href="https://github.com/JasperFx/wolverine" target="_blank" rel="noopener">Wolverine</a> (válidas; escondem os mecanismos que esta sprint quer mostrar); padrão Outbox já nesta sprint (adiado: resolve o dual write, mas acrescenta uma tabela e um publicador; registrado como próximo passo); chamada HTTP em segundo plano (rejeitada: sem fila durável, sem retry e com o acoplamento de volta).</p>
           <p><b>Consequências:</b> o PIX termina mesmo com Notificações, o Extrato ou o SMTP fora do ar, e o extrato responde mesmo com o monólito parado. Em troca: consistência eventual no extrato (<code>saldoEm</code> diz até quando o saldo está em dia; contrato do Extrato 1.1.0, só com descrições novas); mais coisas para operar (broker, filas, dead letter); entrega pelo menos uma vez, que exige idempotência; e o risco de perder o evento entre o commit e a publicação (dual write), visível no log como <code>EVENTO PERDIDO</code>.</p>
         </div>
         <p class="text-sm text-muted">A versão aprovada entra no repositório na tag <code>sprint-04</code>.</p>
@@ -351,7 +351,7 @@ git push -u origin minha-sprint-03</pre></div>
   </details>
   <details class="aprofundamento">
     <summary>2. Ver a idempotência funcionando</summary>
-    <p class="mt-2">Na interface do RabbitMQ, numa fila, use <strong>Get messages</strong> para copiar o corpo de uma mensagem já entregue (por exemplo, pegando uma da <code>.dlq</code> antes de reprocessar). Depois, na exchange <code>paguai.eventos</code>, use <strong>Publish message</strong> com a chave <code>pagamento.aprovado</code> e o mesmo corpo, duas vezes. Nos logs de Notificações e do Extrato aparece "já processado" ou "já aplicado": nenhum e-mail ou lançamento duplicado. Os testes estão em <code>tests/PagUai.Notificacoes.Tests</code> e <code>tests/PagUai.Extrato.Tests</code>.</p>
+    <p class="mt-2">Na interface do <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, numa fila, use <strong>Get messages</strong> para copiar o corpo de uma mensagem já entregue (por exemplo, pegando uma da <code>.dlq</code> antes de reprocessar). Depois, na exchange <code>paguai.eventos</code>, use <strong>Publish message</strong> com a chave <code>pagamento.aprovado</code> e o mesmo corpo, duas vezes. Nos logs de Notificações e do Extrato aparece "já processado" ou "já aplicado": nenhum e-mail ou lançamento duplicado. Os testes estão em <code>tests/PagUai.Notificacoes.Tests</code> e <code>tests/PagUai.Extrato.Tests</code>.</p>
   </details>
   <details class="aprofundamento">
     <summary>3. Duas instâncias de Notificações dividindo a fila</summary>
@@ -360,9 +360,9 @@ git push -u origin minha-sprint-03</pre></div>
   </details>
   <details class="aprofundamento">
     <summary>4. Rodar os testes de mensageria</summary>
-    <p class="mt-2">Com o .NET 10 SDK e o Docker em execução:</p>
+    <p class="mt-2">Com o <a class="ext" href="https://dotnet.microsoft.com/pt-br/download/dotnet/10.0" target="_blank" rel="noopener">.NET 10</a> SDK e o <a class="ext" href="https://docs.docker.com/get-started/docker-overview/" target="_blank" rel="noopener">Docker</a> em execução:</p>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">dotnet test --project tests/PagUai.Mensageria.Tests</pre></div>
-    <p>Os testes sobem um RabbitMQ em contêiner e verificam: sucesso com ack, falha temporária que se resolve na 2ª tentativa, falha permanente que termina na dead letter depois de 3 tentativas, mensagem inválida que vai direto para a dead letter, e publicação numa chave que nenhuma fila assina.</p>
+    <p>Os testes sobem um <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> em contêiner e verificam: sucesso com ack, falha temporária que se resolve na 2ª tentativa, falha permanente que termina na dead letter depois de 3 tentativas, mensagem inválida que vai direto para a dead letter, e publicação numa chave que nenhuma fila assina.</p>
   </details>
   <details class="aprofundamento">
     <summary>5. O contrato dos eventos, validado</summary>
@@ -376,12 +376,12 @@ git push -u origin minha-sprint-03</pre></div>
 <!-- ═══════════ 8. ERROU? ═══════════ -->
 <div class="card" id="errou-sprint-03">
   <div class="card-title">✋ Errou? Casos comuns desta sprint</div>
-  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O PIX conclui, mas o e-mail não chega</div><div class="faq-a"><p>Notificações está parado ou falhando. Veja <code>docker compose logs notificacoes --tail 40</code> e as filas <code>notificacoes</code> e <code>notificacoes.dlq</code> na interface do RabbitMQ. Se <code>Notificacoes__SimularFalha</code> ficou <code>"true"</code>, volte para <code>"false"</code>, rode <code>docker compose up -d notificacoes</code> e reprocesse (fase 4).</p></div></div>
+  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O PIX conclui, mas o e-mail não chega</div><div class="faq-a"><p>Notificações está parado ou falhando. Veja <code>docker compose logs notificacoes --tail 40</code> e as filas <code>notificacoes</code> e <code>notificacoes.dlq</code> na interface do <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>. Se <code>Notificacoes__SimularFalha</code> ficou <code>"true"</code>, volte para <code>"false"</code>, rode <code>docker compose up -d notificacoes</code> e reprocesse (fase 4).</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">404 no extrato de uma conta que acabou de ser aberta</div><div class="faq-a"><p>Consistência eventual: o evento <code>ContaAberta</code> ainda não chegou ao Extrato. Espere um instante. Se continuar, veja se há mensagens em <code>extrato.dlq</code>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">Não consigo entrar na interface do RabbitMQ</div><div class="faq-a"><p>Use o usuário <code>paguai</code> e a senha <code>paguai_dev_123</code> (o usuário <code>guest</code> não existe aqui). Se a página não abrir, veja <code>docker compose ps rabbitmq</code>: ele leva alguns segundos para ficar <em>healthy</em>.</p></div></div>
-  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">PRECONDITION_FAILED ou inequivalent arg nos logs</div><div class="faq-a"><p>A fila já existe no RabbitMQ com outros argumentos, por exemplo criada por outra versão. Comece limpo: <code>docker compose down -v</code> e <code>docker compose up -d --build</code>.</p></div></div>
-  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">port is already allocated na porta 5672 ou 15672</div><div class="faq-a"><p>Outro RabbitMQ ou programa usa a porta. Suba em outra, por exemplo: <code>PAGUAI_RABBITMQ_PORT=5673 PAGUAI_RABBITMQ_UI_PORT=15673 docker compose up -d</code>.</p></div></div>
-  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O comando do shovel dá erro de aspas ou de JSON</div><div class="faq-a"><p>Confira se o terminal é o bash (no Windows, o Git Bash; veja a aba Ambiente, passo 3). O PowerShell e o Prompt de Comando tratam as aspas simples do JSON de outro jeito. Outra saída é fazer pela interface: fila <code>notificacoes.dlq</code> → <strong>Move messages</strong>.</p></div></div>
+  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">PRECONDITION_FAILED ou inequivalent arg nos logs</div><div class="faq-a"><p>A fila já existe no <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> com outros argumentos, por exemplo criada por outra versão. Comece limpo: <code>docker compose down -v</code> e <code>docker compose up -d --build</code>.</p></div></div>
+  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">port is already allocated na porta 5672 ou 15672</div><div class="faq-a"><p>Outro <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> ou programa usa a porta. Suba em outra, por exemplo: <code>PAGUAI_RABBITMQ_PORT=5673 PAGUAI_RABBITMQ_UI_PORT=15673 docker compose up -d</code>.</p></div></div>
+  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O comando do shovel dá erro de aspas ou de JSON</div><div class="faq-a"><p>Confira se o terminal é o bash (no Windows, o <a class="ext" href="https://gitforwindows.org/" target="_blank" rel="noopener">Git Bash</a>; veja a aba Ambiente, passo 3). O <a class="ext" href="https://learn.microsoft.com/pt-br/powershell/" target="_blank" rel="noopener">PowerShell</a> e o Prompt de Comando tratam as aspas simples do JSON de outro jeito. Outra saída é fazer pela interface: fila <code>notificacoes.dlq</code> → <strong>Move messages</strong>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">EVENTO PERDIDO nos logs do monólito sem eu ter parado o RabbitMQ</div><div class="faq-a"><p>O monólito tentou publicar enquanto o broker ainda subia ou estava reiniciando. Veja <code>docker compose ps</code>. É exatamente a dor do dual write da fase 6.</p></div></div>
   <div class="info-banner"><strong>🛠️ Mais casos:</strong> veja a aba <a class="ext" href="#problemas" onclick="switchTab('problemas');return false;">Problemas comuns</a>.</div>
 </div>
@@ -448,7 +448,7 @@ git push -u origin minha-sprint-03</pre></div>
       <tr><td><strong>Broker</strong></td><td>Serviço que guarda as mensagens até elas serem entregues e confirmadas.</td></tr>
       <tr><td><strong>Fila</strong></td><td>Cada mensagem vai para um consumidor (ponto a ponto).</td></tr>
       <tr><td><strong>Tópico</strong></td><td>Cada assinante recebe a sua cópia (publicação e assinatura).</td></tr>
-      <tr><td><strong>Exchange e binding</strong></td><td>No RabbitMQ, a exchange recebe a mensagem e os bindings dizem para quais filas ela vai.</td></tr>
+      <tr><td><strong>Exchange e binding</strong></td><td>No <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, a exchange recebe a mensagem e os bindings dizem para quais filas ela vai.</td></tr>
       <tr><td><strong>Chave de roteamento</strong></td><td>Rótulo da mensagem que a exchange compara com os bindings.</td></tr>
       <tr><td><strong>Ack</strong></td><td>Confirmação do consumidor de que terminou o trabalho; só então a mensagem sai da fila.</td></tr>
       <tr><td><strong>Retry</strong></td><td>Nova tentativa depois de uma espera.</td></tr>
