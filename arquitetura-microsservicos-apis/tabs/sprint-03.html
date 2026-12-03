@@ -175,7 +175,7 @@
 
   <div class="step-box" id="s3-fase-0">
     <h4><span class="step-num">0</span> Atualizar o seu fork para a Sprint 3 <span class="tempo">⏱️ 10 min</span></h4>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">git fetch https://github.com/Cloud-Ai-Generative/paguai.git --tags
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">git fetch https://github.com/Cloud-Ai-Generative/paguai.git --tags
 docker compose down -v
 git checkout sprint-03</pre></div>
     <p>O <code>-v</code> apaga o volume do banco: os serviços e os bancos mudaram, e os dados são fictícios.</p>
@@ -185,7 +185,7 @@ git checkout sprint-03</pre></div>
 
   <div class="step-box" id="s3-fase-1">
     <h4><span class="step-num">1</span> Subir tudo e conhecer o broker <span class="tempo">⏱️ 15 min</span></h4>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose up -d --build
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose up -d --build
 docker compose ps</pre></div>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> sete contêineres: <code>paguai-gateway</code>, <code>paguai-api</code>, <code>paguai-extrato</code>, <code>paguai-notificacoes</code>, <code>paguai-rabbitmq</code>, <code>paguai-postgres</code> e <code>paguai-mailpit</code>. Na Sprint 0 eram três.</div>
     <p>Abra a interface do RabbitMQ em <a class="ext" href="http://localhost:15672" target="_blank" rel="noopener">localhost:15672</a> (usuário <code>paguai</code>, senha <code>paguai_dev_123</code>):</p>
@@ -209,19 +209,19 @@ docker compose ps</pre></div>
     </div>
     <ol class="step-number-list">
       <li>Pare Notificações e faça um PIX da Ana para a loja (no Scalar, em <a class="ext" href="http://localhost:8081" target="_blank" rel="noopener">localhost:8081</a>, ou com o <code>requests/paguai.http</code>):
-        <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop notificacoes</pre></div>
+        <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop notificacoes</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX responde <code>201</code>. No Mailpit (<a class="ext" href="http://localhost:8025" target="_blank" rel="noopener">localhost:8025</a>), nenhum e-mail novo. No RabbitMQ, a fila <code>notificacoes</code> mostra <strong>1</strong> mensagem em <em>Ready</em>.</div>
       </li>
       <li>Veja a mensagem sem tirá-la da fila: na fila <code>notificacoes</code>, seção <strong>Get messages</strong>, escolha <em>Ack Mode: Nack message requeue true</em> e clique em <strong>Get Message(s)</strong>.
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o envelope do evento: <code>id</code>, <code>tipo</code> (<code>PagamentoAprovado</code>), <code>versao</code>, <code>ocorridoEm</code> e <code>dados</code>, com os titulares e o valor. É o formato descrito em <code>contratos/eventos.asyncapi.yaml</code>.</div>
       </li>
       <li>Religue Notificações e olhe o Mailpit de novo:
-        <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose start notificacoes
+        <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose start notificacoes
 docker compose logs notificacoes --tail 10</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> dois e-mails, um para a Ana ("Você enviou...") e um para a loja ("Você recebeu..."), e a fila volta a <strong>0</strong>.</div>
       </li>
       <li>Consulte o extrato da Ana pelo gateway e repare no <code>saldoEm</code>:
-        <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">curl -s http://localhost:8080/contas
+        <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">curl -s http://localhost:8080/contas
 curl -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX aparece no extrato. O Extrato não perguntou nada ao monólito: ele recebeu o mesmo evento, pela fila <code>extrato</code>, e gravou no próprio banco. O <code>saldoEm</code> é o momento do último fato aplicado ao saldo.</div>
       </li>
@@ -233,7 +233,7 @@ curl -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div>
   <div class="step-box" id="s3-fase-3">
     <h4><span class="step-num">3</span> Falha no e-mail: retry e dead letter <span class="tempo">⏱️ 20 min</span></h4>
     <p>No <code>docker-compose.yml</code>, no serviço <code>notificacoes</code>, troque <code>Notificacoes__SimularFalha: "false"</code> por <code>"true"</code> e aplique:</p>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose up -d notificacoes
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose up -d notificacoes
 docker compose logs -f notificacoes</pre></div>
     <p>Deixe os logs abertos e, em outro terminal ou no Scalar, faça outro PIX da Ana.</p>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX responde <code>201</code>, e o saldo muda. Nos logs: "Tentativa 1 de 3 falhou... Nova tentativa em 5 s", depois a 2 e a 3, e por fim "Enviada para notificacoes.dlq". No RabbitMQ, a fila <code>notificacoes.dlq</code> fica com <strong>1</strong> mensagem. Até a Sprint 2, esta mesma falha desfazia o PIX.</div>
@@ -254,7 +254,7 @@ docker compose logs -f notificacoes</pre></div>
     <ol class="step-number-list">
       <li><strong>Pela interface:</strong> fila <code>notificacoes.dlq</code> → seção <strong>Move messages</strong> → destino <code>notificacoes</code> → <strong>Move messages</strong>.</li>
       <li><strong>Pelo terminal:</strong>
-        <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose exec rabbitmq rabbitmqctl set_parameter shovel reprocessar-notificacoes '{"src-uri":"amqp://","src-queue":"notificacoes.dlq","dest-uri":"amqp://","dest-queue":"notificacoes","src-delete-after":"queue-length"}'</pre></div>
+        <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose exec rabbitmq rabbitmqctl set_parameter shovel reprocessar-notificacoes '{"src-uri":"amqp://","src-queue":"notificacoes.dlq","dest-uri":"amqp://","dest-queue":"notificacoes","src-delete-after":"queue-length"}'</pre></div>
       </li>
     </ol>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> a dead letter volta a <strong>0</strong>, e os dois e-mails daquele PIX chegam no Mailpit. Nenhum aviso se perdeu: ele só esperou alguém corrigir o problema.</div>
@@ -272,13 +272,13 @@ docker compose logs -f notificacoes</pre></div>
     </div>
     <ol class="step-number-list">
       <li>Pare o monólito e consulte o extrato direto no serviço:
-        <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop api
+        <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop api
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8082/contas/COLE_O_ID_DA_ANA/extrato
 docker compose start api</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> <code>200</code>. A dor do "Extrato sem timeout" da Sprint 2 sumiu, porque a chamada sumiu.</div>
       </li>
       <li>Agora o contrário: pare o Extrato, faça um PIX e religue.
-        <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop extrato
+        <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop extrato
 # faça um PIX da Ana no Scalar (localhost:8081)
 docker compose start extrato</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX responde <code>201</code>. Com o Extrato parado, a mensagem espera na fila <code>extrato</code>. Quando ele volta, consome e o PIX aparece no extrato, sem ninguém fazer nada.</div>
@@ -290,7 +290,7 @@ docker compose start extrato</pre></div>
   <div class="step-box" id="s3-fase-6">
     <h4><span class="step-num">6</span> A dor que fica: dual write <span class="tempo">⏱️ 10 min</span></h4>
     <p>O evento sai <strong>depois</strong> do commit. O que acontece se o broker estiver fora do ar nesse instante?</p>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop rabbitmq
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop rabbitmq
 # faça um PIX da Ana no Scalar (localhost:8081)
 docker compose logs api | grep "EVENTO PERDIDO"
 docker compose start rabbitmq</pre></div>
@@ -302,7 +302,7 @@ docker compose start rabbitmq</pre></div>
   <div class="step-box" id="s3-fase-7">
     <h4><span class="step-num">7</span> Escrever o ADR 0005 <span class="tempo">⏱️ 30 min</span></h4>
     <p>Complete o modelo <code>docs/adr/0005-mensageria.md</code> com as perguntas-guia. A versão aprovada do ADR 0004 já está no repositório: compare com a sua.</p>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">git switch -c minha-sprint-03
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">git switch -c minha-sprint-03
 # edite docs/adr/0005-mensageria.md
 git add docs/adr
 git commit -m "ADR 0005: minha proposta"
@@ -351,19 +351,19 @@ git push -u origin minha-sprint-03</pre></div>
   </details>
   <details class="aprofundamento">
     <summary>3. Duas instâncias de Notificações dividindo a fila</summary>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose up -d --scale notificacoes=2 --no-recreate notificacoes</pre></div>
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose up -d --scale notificacoes=2 --no-recreate notificacoes</pre></div>
     <p>O <code>docker-compose.yml</code> fixa o nome do contêiner, então o Compose pode recusar. Se isso acontecer, comente a linha <code>container_name: paguai-notificacoes</code>, rode de novo e faça vários PIX: na aba <strong>Consumers</strong> da fila há dois consumidores, e cada mensagem vai para um só. É a fila no modo ponto a ponto, dividindo trabalho. Volte o arquivo com <code>git checkout -- docker-compose.yml</code>.</p>
   </details>
   <details class="aprofundamento">
     <summary>4. Rodar os testes de mensageria</summary>
     <p class="mt-2">Com o .NET 10 SDK e o Docker em execução:</p>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">dotnet test --project tests/PagUai.Mensageria.Tests</pre></div>
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">dotnet test --project tests/PagUai.Mensageria.Tests</pre></div>
     <p>Os testes sobem um RabbitMQ em contêiner e verificam: sucesso com ack, falha temporária que se resolve na 2ª tentativa, falha permanente que termina na dead letter depois de 3 tentativas, mensagem inválida que vai direto para a dead letter, e publicação numa chave que nenhuma fila assina.</p>
   </details>
   <details class="aprofundamento">
     <summary>5. O contrato dos eventos, validado</summary>
     <p class="mt-2">O CI valida <code>contratos/eventos.asyncapi.yaml</code> a cada envio. Com o Node.js instalado, rode você mesmo:</p>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">npx @asyncapi/cli@6 validate contratos/eventos.asyncapi.yaml</pre></div>
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code, na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">npx @asyncapi/cli@6 validate contratos/eventos.asyncapi.yaml</pre></div>
     <p>Os testes <code>ContratoDeEventosTests</code> comparam o contrato com o código: quem publica precisa mandar todos os campos; quem consome só pode ler campos que o contrato garante.</p>
   </details>
   <div class="buscas" data-itens='["RabbitMQ tutorials exchanges routing","RabbitMQ dead letter exchange","RabbitMQ quorum queues","transactional outbox pattern","idempotent consumer pattern","AsyncAPI 3.0 tutorial"]' data-scholar="message broker microservices event-driven reliability"></div>
