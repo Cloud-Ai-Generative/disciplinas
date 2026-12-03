@@ -100,7 +100,7 @@ window.addEventListener('hashchange',()=>{const t=(location.hash||'').slice(1);c
 
 /* ═══════════ Recursos trazidos da ODA SENAC (adaptados à PagUai) ═══════════ */
 const PASSOS_KEY='amaPassos', SO_KEY='amaSO', PERFIL_KEY='amaPerfil';
-const NOME_PADRAO='Arquiteto(a)', AVATAR_PADRAO='🧑‍💻';
+const NOME_PADRAO='Arquiteto(a)', AVATAR_PADRAO='🧑‍🦲';
 function posCarregar(p){if(window.iniciarSalas)iniciarSalas(p);renderBuscas(p);restaurarPassos(p);atualizarProgresso();aplicarPerfil(p);const so=document.body.getAttribute('data-so');if(so)escolherSO(so);}
 
 /* ── Buscas para ir além (Google, YouTube e Google Acadêmico) ── */
@@ -216,7 +216,7 @@ window.addEventListener('DOMContentLoaded',()=>{let so=null;try{so=localStorage.
 /* ── Crachá: prévia, obrigatório na primeira visita, download em PNG ── */
 function armazenamentoOk(){try{localStorage.setItem('amaTeste','1');localStorage.removeItem('amaTeste');return true;}catch(e){return false;}}
 function crachaFeito(){return !!lerPerfil().crachaPronto;}
-function crachaCompleto(){const p=lerPerfil();return (p.nome||'').trim().length>=2&&!!p.avatarEscolhido;}
+function crachaCompleto(){const p=lerPerfil();return (p.nome||'').trim().length>=2;}
 function precisaCracha(){return armazenamentoOk()&&!crachaFeito()&&!crachaCompleto();}
 let abaPendente=null;
 function atualizarCracha(){
@@ -228,7 +228,7 @@ function atualizarCracha(){
   const bt=document.getElementById('cracha-pronto'),st=document.getElementById('cracha-status');
   if(bt){const ok=crachaCompleto();bt.disabled=!ok&&!crachaFeito();
     bt.textContent='✅ Crachá pronto: começar pela aba 🧰 Ambiente';}
-  if(st){const p=lerPerfil();const falta=[];if((p.nome||'').trim().length<2)falta.push('o nome');if(!p.avatarEscolhido)falta.push('um avatar');
+  if(st){const p=lerPerfil();const falta=[];if((p.nome||'').trim().length<2)falta.push('o nome');
     st.textContent=!armazenamentoOk()?'Este navegador não está guardando dados (por exemplo, numa janela anônima): o crachá não vai ficar salvo.':falta.length?'Falta '+falta.join(' e ')+'.':'Crachá salvo. Você pode mudar o nome e o avatar quando quiser.';}
 }
 function crachaPronto(){if(!crachaCompleto()&&!crachaFeito())return;const p=lerPerfil();p.crachaPronto=true;gravarPerfil(p);atualizarCracha();
