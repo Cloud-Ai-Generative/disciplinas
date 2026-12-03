@@ -154,21 +154,22 @@ const AV_FIG={
   {t:'tom',b:'🥷',nome:{f:'Ninja',m:'Ninja',n:'Ninja'}}]};
 function montarAvatar(f,g,tom){if(f.t==='obj')return AV_BASE[g]+tom+ZWJ+f.o;if(f.t==='sinal')return f.b+tom+AV_SINAL[g];return f.b+tom;}
 function avPrefs(){const p=lerPerfil();return {tom:p.avTom||'',gen:p.avGen||'n'};}
-function avAjustar(k,v){const p=lerPerfil();p[k]=v;gravarPerfil(p);renderAvatares(document);aplicarPerfil(document);}
+function avFigAtual(p){if(p.avFig)return p.avFig;return p.avatar?null:'pessoas:5';}
+function avAjustar(k,v){const p=lerPerfil();p[k]=v;const fig=avFigAtual(p);if(fig){const [g,i]=fig.split(':');const f=AV_FIG[g]&&AV_FIG[g][+i];if(f){p.avatar=montarAvatar(f,p.avGen||'n',p.avTom||'');p.avFig=fig;}}gravarPerfil(p);renderAvatares(document);aplicarPerfil(document);}
 function renderAvatares(c){const tons=c.querySelector('#avatar-tons');if(!tons)return;const {tom,gen}=avPrefs();
   const btn=(cls,attr,txt,label,ativo,fn)=>`<button type="button" class="${cls}${ativo?' active':''}" ${attr} aria-pressed="${ativo}" title="${label}" aria-label="${label}" onclick="${fn}">${txt}</button>`;
   tons.innerHTML=AV_TONS.map(([t,n])=>btn('avatar-tom','data-tom="'+t+'"','✋'+t,'Tom de pele: '+n,t===tom,"avAjustar('avTom','"+t+"')")).join('');
   c.querySelector('#avatar-generos').innerHTML=AV_GENS.map(([g,n])=>btn('avatar-gen','data-gen="'+g+'"',n,'Gênero: '+n,g===gen,"avAjustar('avGen','"+g+"')")).join('');
   const nomeTom=(AV_TONS.find(x=>x[0]===tom)||AV_TONS[0])[1];
   for(const [grupo,id] of [['pessoas','#avatares-pessoas'],['heroi','#avatares-heroi']]){const el=c.querySelector(id);if(!el)continue;
-    el.innerHTML=AV_FIG[grupo].map(f=>{const a=montarAvatar(f,gen,tom);const n=f.nome[gen]+(tom?', '+nomeTom:'');return `<button type="button" class="avatar-opt" data-avatar="${a}" onclick="escolherAvatar(this.dataset.avatar)" title="${n}" aria-label="${n}">${a}</button>`;}).join('');}}
+    el.innerHTML=AV_FIG[grupo].map((f,i)=>{const a=montarAvatar(f,gen,tom);const n=f.nome[gen]+(tom?', '+nomeTom:'');return `<button type="button" class="avatar-opt" data-avatar="${a}" data-fig="${grupo}:${i}" onclick="escolherAvatar(this.dataset.avatar,this.dataset.fig)" title="${n}" aria-label="${n}">${a}</button>`;}).join('');}}
 function aplicarPerfil(c){c=c||document;if(c.querySelector&&c.querySelector('#avatar-tons')&&!c.querySelector('#avatar-tons').children.length)renderAvatares(c);c.querySelectorAll('[data-aluno-nome]').forEach(e=>e.textContent=nomeAluno());c.querySelectorAll('[data-aluno-avatar]').forEach(e=>e.textContent=avatarAluno());
   const inp=c.querySelector('#perfil-nome');if(inp&&document.activeElement!==inp)inp.value=lerPerfil().nome||'';
   c.querySelectorAll('.avatar-opt').forEach(b=>b.classList.toggle('active',b.dataset.avatar===avatarAluno()));
   const g=genAluno();c.querySelectorAll('[data-gn]').forEach(e=>e.textContent=e.dataset['g'+g]||e.dataset.gn);
   c.querySelectorAll('[data-aluno-cargo]').forEach(e=>e.textContent=cargoAluno());atualizarCracha();}
 function salvarNome(v){const p=lerPerfil();p.nome=v.slice(0,40);gravarPerfil(p);aplicarPerfil(document);}
-function escolherAvatar(a){const p=lerPerfil();p.avatar=a;p.avatarEscolhido=true;gravarPerfil(p);aplicarPerfil(document);showToast(a+' Avatar escolhido!');}
+function escolherAvatar(a,fig){const p=lerPerfil();p.avatar=a;p.avatarEscolhido=true;if(fig)p.avFig=fig;else delete p.avFig;gravarPerfil(p);aplicarPerfil(document);showToast(a+' Avatar escolhido!');}
 
 /* ── Exercício de decisão: escolha do time, alternativa válida ou errada ── */
 const ICONE_DEC={time:'🟢',alt:'🟠',errada:'🔴'};
