@@ -104,8 +104,8 @@ const NOME_PADRAO='Arquiteto(a)', AVATAR_PADRAO='🧑‍🦲';
 /* ── Dica de como abrir o terminal, embaixo de cada bloco de comando ── */
 /* ── Terminais: rótulo com atalho, prompt $ nos blocos de bash e explicação completa só no primeiro bloco ── */
 const TERMINAIS={
-  vscode:{atalho:'Ctrl+`',menu:'Menu Terminal → New Terminal, ou o atalho Ctrl+` (crase)',
-    dica:'⌨️ Para abrir o terminal do VS Code: no menu do topo, <strong>Terminal → New Terminal</strong>, ou o atalho <kbd>Ctrl</kbd>+<kbd>`</kbd> (crase; o mesmo atalho no Windows, no macOS e no Linux).'},
+  vscode:{atalho:'View → Terminal',menu:'Menu View → Terminal (Exibir → Terminal). Atalho: Ctrl+Shift+´ no teclado brasileiro, Ctrl+` no americano. Terminal a mais: botão + no painel',
+    dica:'⌨️ Para abrir o terminal do VS Code: menu <strong>View → Terminal</strong> (em português, <strong>Exibir → Terminal</strong>). Para um terminal a mais, o botão <strong>+</strong> no canto direito do painel. Atalho: no teclado brasileiro (ABNT2), <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>´</kbd> (a tecla do acento agudo, ao lado do P); no teclado americano, <kbd>Ctrl</kbd>+<kbd>`</kbd> (a tecla à esquerda do 1). O seu VS Code mostra o atalho certo ao lado de View → Terminal.'},
   admin:{atalho:'Iniciar → botão direito',menu:'Botão direito no menu Iniciar → Terminal (Admin); no Windows 10, Windows PowerShell (Admin); depois, Sim',
     dica:'⌨️ Para abrir como administrador: clique com o botão direito no menu Iniciar → <strong>Terminal (Admin)</strong> (no Windows 10, <strong>Windows PowerShell (Admin)</strong>) e clique em <strong>Sim</strong>.'},
   ubuntu:{atalho:'Ctrl+Alt+T',menu:'Atalho Ctrl+Alt+T, ou procure "Terminal" na lista de aplicativos',
@@ -120,6 +120,7 @@ function dicasTerminal(c){const vistos={};
     const so=(w.closest('.so[data-so]')||{dataset:{}}).dataset.so||'todos';const chave=k+(bash?'-bash':'');
     const primeiro=!vistos[chave+'|todos']&&!vistos[chave+'|'+so];vistos[chave+'|'+so]=1;
     const T=TERMINAIS[k];const txt=document.createElement('span');txt.className='fp-txt';txt.textContent=l.textContent;l.textContent='';l.appendChild(txt);
+    if(primeiro&&w.closest('[data-dica-feita]'))return;
     if(primeiro){const d=document.createElement('div');d.className='code-dica';d.innerHTML=T.dica+(bash&&k==='vscode'?DICA_BASH:'');w.insertAdjacentElement('afterend',d);}
     else{const a=document.createElement('button');a.type='button';a.className='code-atalho';a.textContent='⌨️ '+T.atalho;a.title=T.menu;a.setAttribute('aria-label','Como abrir este terminal: '+T.menu);
       a.onclick=()=>{let d=w.nextElementSibling;if(d&&d.classList.contains('code-dica')){d.remove();return;}d=document.createElement('div');d.className='code-dica';d.innerHTML=T.dica;w.insertAdjacentElement('afterend',d);};l.appendChild(a);}
