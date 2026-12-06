@@ -104,7 +104,7 @@ const NOME_PADRAO='Arquiteto(a)', AVATAR_PADRAO='🧑‍🦲';
 /* ── Dica de como abrir o terminal, embaixo de cada bloco de comando ── */
 /* ── Terminais: rótulo com atalho, prompt $ nos blocos de bash e explicação completa só no primeiro bloco ── */
 const TERMINAIS={
-  vscode:{atalho:'View → Terminal',menu:'Menu View → Terminal (Exibir → Terminal). Atalho: Ctrl+Shift+´ no teclado brasileiro, Ctrl+` no americano. Terminal a mais: botão + no painel',
+  vscode:{atalho:'View → Terminal · Ctrl+Shift+´',menu:'Menu View → Terminal (Exibir → Terminal). Ctrl+Shift+´ é o atalho do teclado brasileiro (ABNT2); no teclado americano: Ctrl+`. O seu VS Code mostra o atalho certo ao lado de View → Terminal. Terminal a mais: botão + no painel',
     dica:'⌨️ Para abrir o terminal do VS Code: menu <strong>View → Terminal</strong> (em português, <strong>Exibir → Terminal</strong>). Para um terminal a mais, o botão <strong>+</strong> no canto direito do painel. Atalho: no teclado brasileiro (ABNT2), <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>´</kbd> (a tecla do acento agudo, ao lado do P); no teclado americano, <kbd>Ctrl</kbd>+<kbd>`</kbd> (a tecla à esquerda do 1). O seu VS Code mostra o atalho certo ao lado de View → Terminal.'},
   admin:{atalho:'Iniciar → botão direito',menu:'Botão direito no menu Iniciar → Terminal (Admin); no Windows 10, Windows PowerShell (Admin); depois, Sim',
     dica:'⌨️ Para abrir como administrador: clique com o botão direito no menu Iniciar → <strong>Terminal (Admin)</strong> (no Windows 10, <strong>Windows PowerShell (Admin)</strong>) e clique em <strong>Sim</strong>.'},
@@ -122,7 +122,7 @@ function dicasTerminal(c){const vistos={};
     const T=TERMINAIS[k];const txt=document.createElement('span');txt.className='fp-txt';txt.textContent=l.textContent;l.textContent='';l.appendChild(txt);
     if(primeiro&&w.closest('[data-dica-feita]'))return;
     if(primeiro){const d=document.createElement('div');d.className='code-dica';d.innerHTML=T.dica+(bash&&k==='vscode'?DICA_BASH:'');w.insertAdjacentElement('afterend',d);}
-    else{const a=document.createElement('button');a.type='button';a.className='code-atalho';a.textContent='⌨️ '+T.atalho;a.title=T.menu;a.setAttribute('aria-label','Como abrir este terminal: '+T.menu);
+    else{const a=document.createElement('button');a.type='button';a.className='code-atalho';const pz=T.atalho.split(' · ');a.innerHTML='⌨️ '+(pz.length>1?'<span class="at-menu">'+pz[0]+' · </span>'+pz[1]:pz[0]);a.title=T.menu;a.setAttribute('aria-label','Como abrir este terminal: '+T.menu);
       a.onclick=()=>{let d=w.nextElementSibling;if(d&&d.classList.contains('code-dica')){d.remove();return;}d=document.createElement('div');d.className='code-dica';d.innerHTML=T.dica;w.insertAdjacentElement('afterend',d);};l.appendChild(a);}
   });}
 function posCarregar(p){dicasTerminal(p);if(window.iniciarSalas)iniciarSalas(p);renderBuscas(p);restaurarPassos(p);atualizarProgresso();aplicarPerfil(p);const so=document.body.getAttribute('data-so');if(so)escolherSO(so);}
