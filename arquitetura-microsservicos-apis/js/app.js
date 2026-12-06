@@ -102,12 +102,28 @@ window.addEventListener('hashchange',()=>{const t=(location.hash||'').slice(1);c
 const PASSOS_KEY='amaPassos', SO_KEY='amaSO', PERFIL_KEY='amaPerfil';
 const NOME_PADRAO='Arquiteto(a)', AVATAR_PADRAO='🧑‍🦲';
 /* ── Dica de como abrir o terminal, embaixo de cada bloco de comando ── */
-function dicasTerminal(c){c.querySelectorAll('.code-editor-wrap').forEach(w=>{if(w.nextElementSibling&&w.nextElementSibling.classList.contains('code-dica'))return;const l=w.querySelector('.code-filepath');if(!l)return;const t=l.textContent.trim().toLowerCase();let h='';
-  if(t.startsWith('terminal do vs code'))h='⌨️ Para abrir o terminal do VS Code: no menu do topo, <strong>Terminal → New Terminal</strong>, ou o atalho <kbd>Ctrl</kbd>+<kbd>`</kbd> (crase; o mesmo atalho no Windows, no macOS e no Linux).';
-  else if(t.startsWith('powershell como administrador'))h='⌨️ Para abrir como administrador: clique com o botão direito no menu Iniciar → <strong>Terminal (Admin)</strong> (no Windows 10, <strong>Windows PowerShell (Admin)</strong>) e clique em <strong>Sim</strong>.';
-  else if(t.startsWith('terminal do ubuntu'))h='⌨️ Para abrir o terminal do Ubuntu: o atalho <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, ou procure "Terminal" na lista de aplicativos.';
-  else if(t.startsWith('terminal'))h='⌨️ Para abrir o terminal do VS Code: no menu do topo, <strong>Terminal → New Terminal</strong>, ou o atalho <kbd>Ctrl</kbd>+<kbd>`</kbd> (crase).';
-  if(!h)return;const d=document.createElement('div');d.className='code-dica';d.innerHTML=h;w.insertAdjacentElement('afterend',d);});}
+/* ── Terminais: rótulo com atalho, prompt $ nos blocos de bash e explicação completa só no primeiro bloco ── */
+const TERMINAIS={
+  vscode:{atalho:'Ctrl+`',menu:'Menu Terminal → New Terminal, ou o atalho Ctrl+` (crase)',
+    dica:'⌨️ Para abrir o terminal do VS Code: no menu do topo, <strong>Terminal → New Terminal</strong>, ou o atalho <kbd>Ctrl</kbd>+<kbd>`</kbd> (crase; o mesmo atalho no Windows, no macOS e no Linux).'},
+  admin:{atalho:'Iniciar → botão direito',menu:'Botão direito no menu Iniciar → Terminal (Admin); no Windows 10, Windows PowerShell (Admin); depois, Sim',
+    dica:'⌨️ Para abrir como administrador: clique com o botão direito no menu Iniciar → <strong>Terminal (Admin)</strong> (no Windows 10, <strong>Windows PowerShell (Admin)</strong>) e clique em <strong>Sim</strong>.'},
+  ubuntu:{atalho:'Ctrl+Alt+T',menu:'Atalho Ctrl+Alt+T, ou procure "Terminal" na lista de aplicativos',
+    dica:'⌨️ Para abrir o terminal do Ubuntu: o atalho <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, ou procure "Terminal" na lista de aplicativos.'}};
+const DICA_BASH=' No Windows, confira que é o <strong>Git Bash</strong>: o nome <code>bash</code> aparece no painel do terminal, à direita. O <code>$</code> no começo das linhas só indica um comando do terminal: não digite o <code>$</code>, e o botão 📋 Copiar já deixa ele de fora. Nos próximos blocos, o atalho fica ao lado do nome do terminal.';
+function tipoTerminal(t){if(t.startsWith('powershell como administrador'))return 'admin';if(t.startsWith('terminal do ubuntu'))return 'ubuntu';if(t.startsWith('terminal'))return 'vscode';return '';}
+function promptBash(pre){if(pre.dataset.prompt)return;pre.dataset.prompt='1';const linhas=pre.textContent.split('\n');let cont=false;pre.textContent='';
+  linhas.forEach((l,i)=>{const sp=document.createElement('span');sp.textContent=l;const cmd=l.trim()&&!l.trim().startsWith('#')&&!cont;sp.className=cmd?'ln cmd':'ln';pre.appendChild(sp);if(i<linhas.length-1)pre.appendChild(document.createTextNode('\n'));cont=/\\\s*$/.test(l);});}
+function dicasTerminal(c){const vistos={};
+  c.querySelectorAll('.code-editor-wrap').forEach(w=>{const l=w.querySelector('.code-filepath');if(!l||l.dataset.term)return;const t=l.textContent.trim().toLowerCase();const k=tipoTerminal(t);if(!k)return;l.dataset.term=k;
+    const bash=t.includes('(bash)')||k==='ubuntu';const pre=w.querySelector('pre.code-editor');if(bash&&pre)promptBash(pre);
+    const so=(w.closest('.so[data-so]')||{dataset:{}}).dataset.so||'todos';const chave=k+(bash?'-bash':'');
+    const primeiro=!vistos[chave+'|todos']&&!vistos[chave+'|'+so];vistos[chave+'|'+so]=1;
+    const T=TERMINAIS[k];const txt=document.createElement('span');txt.className='fp-txt';txt.textContent=l.textContent;l.textContent='';l.appendChild(txt);
+    if(primeiro){const d=document.createElement('div');d.className='code-dica';d.innerHTML=T.dica+(bash&&k==='vscode'?DICA_BASH:'');w.insertAdjacentElement('afterend',d);}
+    else{const a=document.createElement('button');a.type='button';a.className='code-atalho';a.textContent='⌨️ '+T.atalho;a.title=T.menu;a.setAttribute('aria-label','Como abrir este terminal: '+T.menu);
+      a.onclick=()=>{let d=w.nextElementSibling;if(d&&d.classList.contains('code-dica')){d.remove();return;}d=document.createElement('div');d.className='code-dica';d.innerHTML=T.dica;w.insertAdjacentElement('afterend',d);};l.appendChild(a);}
+  });}
 function posCarregar(p){dicasTerminal(p);if(window.iniciarSalas)iniciarSalas(p);renderBuscas(p);restaurarPassos(p);atualizarProgresso();aplicarPerfil(p);const so=document.body.getAttribute('data-so');if(so)escolherSO(so);}
 
 /* ── Buscas para ir além (Google, YouTube e Google Acadêmico) ── */
