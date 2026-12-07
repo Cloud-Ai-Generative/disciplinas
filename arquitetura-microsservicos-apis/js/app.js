@@ -15,6 +15,8 @@ function closeCodeModal(){document.getElementById('code-modal').classList.remove
 function copyModalCode(f){const c=document.getElementById('modal-code-content').textContent;const out=f==='github'?'```mermaid\n'+c+'\n```':c;navigator.clipboard.writeText(out).then(()=>showToast(f==='github'?'Formato GitHub copiado!':'Mermaid copiado!'));}
 function copyCode(btn){const w=btn.closest('.code-editor-wrap')||btn.parentElement;const p=w.querySelector('.code-editor,pre');if(!p)return;navigator.clipboard.writeText(p.textContent).then(()=>{btn.textContent='✅ Copiado!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='📋 Copiar';btn.classList.remove('copied');},1500);});}
 
+function copiarEndereco(btn,txt){const ok=()=>{btn.textContent='✅ Copiado!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='📋 Copiar';btn.classList.remove('copied');},1500);};const alt=()=>{const c=btn.parentElement.querySelector('code');if(!c)return;const r=document.createRange();r.selectNodeContents(c);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);};try{navigator.clipboard.writeText(txt).then(ok,alt);}catch(e){alt();}}
+
 /* ── Abas (lazy-load de tabs/*.html) ── */
 function loadTab(t){
   const p=document.getElementById(t);
