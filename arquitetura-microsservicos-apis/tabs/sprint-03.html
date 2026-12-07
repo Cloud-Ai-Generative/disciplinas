@@ -8,11 +8,11 @@
     <div class="msg"><span class="av">👩🏻‍🦰</span><div><div class="who">Joana (Product Owner)</div><div class="txt">É a mesma dor da Sprint 0. O servidor de e-mail caiu e levou o pagamento junto. O cliente não quer saber de e-mail: quer o dinheiro na conta do lojista.</div></div></div>
     <div class="msg"><span class="av">🧔🏻</span><div><div class="who">Rafa (Tech Lead)</div><div class="txt">E o Extrato que extraímos na Sprint 2 faz três chamadas ao monólito a cada consulta. Se o monólito trava, o extrato trava junto.</div></div></div>
     <div class="msg"><span class="av">👩‍💼</span><div><div class="who">Helena (Coordenadora de Arquitetura)</div><div class="txt"><strong data-aluno-nome>Arquiteto(a)</strong>, o pagamento precisa terminar sem depender de quem vem depois dele. Traga uma proposta, e quero saber o que pode dar errado com ela.</div></div></div>
-    <div class="msg"><span class="av" data-aluno-avatar>🧑‍🦲</span><div><div class="who"><span data-aluno-nome>Arquiteto(a)</span> (você · <span data-gf="arquiteta recém-contratada" data-gm="arquiteto recém-contratado" data-gn="arquiteto(a) recém-contratado(a)">arquiteto(a) recém-contratado(a)</span>)</div><div class="txt">Proposta: em vez de chamar Notificações, o pagamento só <strong>avisa que aconteceu</strong>. Um broker guarda o aviso e entrega uma cópia a cada interessado: Notificações manda o e-mail, o Extrato atualiza os próprios dados. E vamos derrubar cada peça de propósito para ver o que acontece.</div></div></div>
+    <div class="msg"><span class="av" data-aluno-avatar>🧑‍🦲</span><div><div class="who"><span data-aluno-nome>Arquiteto(a)</span> (você · <span data-gf="arquiteta recém-contratada" data-gm="arquiteto recém-contratado" data-gn="arquiteto(a) recém-contratado(a)">arquiteto(a) recém-contratado(a)</span>)</div><div class="txt">Proposta: em vez de chamar Notificações, o pagamento só <strong>avisa que aconteceu</strong>. Um broker (intermediário de mensagens) guarda o aviso e entrega uma cópia a cada interessado: Notificações manda o e-mail, o Extrato atualiza os próprios dados. E vamos derrubar cada peça de propósito para ver o que acontece.</div></div></div>
   </div>
   <div class="grid-3">
-    <div class="grid-card"><h5>🎯 Objetivos da sprint</h5><ul class="text-sm"><li>Descrever o funcionamento de filas, tópicos e brokers de mensageria.</li><li>Explicar como o <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> encaminha mensagens por exchanges e filas.</li><li>Reconhecer os mecanismos de confirmação, nova tentativa (retry) e dead letter.</li></ul></div>
-    <div class="grid-card"><h5>🛠️ O que você vai fazer</h5><p class="text-sm">Ver o evento <code>PagamentoAprovado</code> passar pelo <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, derrubar Notificações, o Extrato, o monólito e o próprio broker, reprocessar a dead letter e escrever o ADR 0005.</p></div>
+    <div class="grid-card"><h5>🎯 Objetivos da sprint</h5><ul class="text-sm"><li>Descrever o funcionamento de filas, tópicos e brokers de mensageria.</li><li>Explicar como o <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> encaminha mensagens por exchanges e filas.</li><li>Reconhecer os mecanismos de confirmação, nova tentativa (retry) e dead letter (fila de mensagens que não puderam ser processadas).</li></ul></div>
+    <div class="grid-card"><h5>🛠️ O que você vai fazer</h5><p class="text-sm">Ver o evento <code>PagamentoAprovado</code> passar pelo <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, derrubar Notificações, o Extrato, o monólito e o próprio broker, reprocessar a dead letter e escrever o ADR 0005 (Architecture Decision Record, registro de decisão de arquitetura).</p></div>
     <div class="grid-card"><h5>⏱️ Tempo estimado</h5><p class="text-sm">Laboratório <span class="camada essencial">Essencial</span>: 120 a 150 min, incluindo o ADR. <span class="camada aprofundamento">Aprofundamento</span>: opcional.</p></div>
   </div>
 </div>
@@ -76,7 +76,7 @@
       <tr><td><strong>Roteamento</strong></td><td>Flexível, no broker (exchanges e bindings)</td><td>Por tópico e partição; a lógica fica mais no consumidor</td></tr>
       <tr><td><strong>Reler o passado</strong></td><td>Não, depois da confirmação</td><td>Sim, dentro da retenção</td></tr>
       <tr><td><strong>Ordem</strong></td><td>Por fila, enquanto não houver novas tentativas</td><td>Por partição</td></tr>
-      <tr><td><strong>Quando costuma ser escolhido</strong></td><td>Tarefas e eventos entre serviços, com roteamento e retry no broker</td><td>Grande volume, reprocessamento do histórico, várias leituras dos mesmos eventos</td></tr>
+      <tr><td><strong>Quando costuma ser escolhido</strong></td><td>Tarefas e eventos entre serviços, com roteamento e retry (nova tentativa) no broker</td><td>Grande volume, reprocessamento do histórico, várias leituras dos mesmos eventos</td></tr>
     </tbody>
   </table></div>
 
@@ -86,7 +86,7 @@
   </div>
   <div class="analogy-highlight"><span class="icon">🏦</span><div><strong>Analogia:</strong> a fila é a fila do banco, com senha: quem chega primeiro é atendido primeiro, e ninguém precisa ficar no balcão esperando. <strong>A analogia vale até aqui:</strong> ela explica a ordem de atendimento e por que quem chega não precisa esperar o caixa. <strong>A partir daqui ela engana:</strong> no banco, uma senha é chamada uma vez só. No broker, uma mensagem pode ser entregue mais de uma vez, e quem atende precisa perceber que já atendeu.</div></div>
   <div class="warning-banner"><strong>⚠️ Armadilha comum no mercado:</strong> achar que "o broker garante que a mensagem é processada exatamente uma vez". A entrega é <strong>pelo menos uma vez</strong>; o efeito "uma vez só" é responsabilidade do consumidor, com idempotência.</div>
-  <div class="warning-banner"><strong>⚠️ Outra armadilha:</strong> publicar o evento <strong>antes</strong> do commit no banco. Se a transação for desfeita, o evento anuncia um pagamento que não existiu. Publicar <strong>depois</strong> também tem um risco: o processo cair entre o commit e a publicação, e o evento se perder. Esse é o problema do <strong>dual write</strong>, que você vai provocar no laboratório.</div>
+  <div class="warning-banner"><strong>⚠️ Outra armadilha:</strong> publicar o evento <strong>antes</strong> do commit (registro de uma mudança no Git) no banco. Se a transação for desfeita, o evento anuncia um pagamento que não existiu. Publicar <strong>depois</strong> também tem um risco: o processo cair entre o commit e a publicação, e o evento se perder. Esse é o problema do <strong>dual write</strong>, que você vai provocar no laboratório.</div>
 </div>
 
 <!-- ═══════════ 4. DIAGRAMAS ═══════════ -->
@@ -183,7 +183,7 @@
 docker compose down -v
 git checkout sprint-03</pre></div>
     <p>O <code>-v</code> apaga o volume do banco: os serviços e os bancos mudaram, e os dados são fictícios.</p>
-    <div class="info-banner"><strong>💡 Repare:</strong> agora são sete contêineres. Com menos de 8 GB de RAM, prefira o <a class="ext" href="https://docs.github.com/pt/codespaces" target="_blank" rel="noopener">GitHub Codespaces</a>.</div>
+    <div class="info-banner"><strong>💡 Repare:</strong> agora são sete contêineres. Com menos de 8 GB de RAM (Random Access Memory, memória de acesso aleatório, a memória do computador), prefira o <a class="ext" href="https://docs.github.com/pt/codespaces" target="_blank" rel="noopener">GitHub Codespaces</a>.</div>
     <label class="check-passo"><input type="checkbox" data-passo="s3-atualizar" onchange="marcarPasso(this)"> Fork na Sprint 3</label>
   </div>
 
@@ -224,7 +224,7 @@ docker compose ps</pre></div>
 docker compose logs notificacoes --tail 10</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> dois e-mails, um para a Ana ("Você enviou...") e um para a loja ("Você recebeu..."), e a fila volta a <strong>0</strong>.</div>
       </li>
-      <li>Consulte o extrato da Ana pelo gateway e repare no <code>saldoEm</code>:
+      <li>Consulte o extrato da Ana pelo gateway (porta de entrada) e repare no <code>saldoEm</code>:
         <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash)</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">curl -s http://localhost:8080/contas
 curl -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX aparece no extrato. O Extrato não perguntou nada ao monólito: ele recebeu o mesmo evento, pela fila <code>extrato</code>, e gravou no próprio banco. O <code>saldoEm</code> é o momento do último fato aplicado ao saldo.</div>
@@ -279,7 +279,7 @@ docker compose logs -f notificacoes</pre></div>
         <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash)</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop api
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8082/contas/COLE_O_ID_DA_ANA/extrato
 docker compose start api</pre></div>
-        <div class="esperado"><strong>✅ Resultado esperado:</strong> <code>200</code>. A dor do "Extrato sem timeout" da Sprint 2 sumiu, porque a chamada sumiu.</div>
+        <div class="esperado"><strong>✅ Resultado esperado:</strong> <code>200</code>. A dor do "Extrato sem timeout (tempo máximo de espera)" da Sprint 2 sumiu, porque a chamada sumiu.</div>
       </li>
       <li>Agora o contrário: pare o Extrato, faça um PIX e religue.
         <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash)</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">docker compose stop extrato
@@ -319,12 +319,12 @@ git push -u origin minha-sprint-03</pre></div>
         <div class="adr">
           <h5>ADR 0005 · Como os serviços conversam por eventos (mensageria) <span class="status">aceita · Sprint 3</span></h5>
           <p><b>Proposta e aprovação:</b> proposto <span data-gf="pela arquiteta" data-gm="pelo arquiteto" data-gn="pelo(a) arquiteto(a)">pelo(a) arquiteto(a)</span> <span data-aluno-nome>Arquiteto(a)</span>, com Rafa e Joana; aprovado por Helena Rocha, Coordenadora de Arquitetura.</p>
-          <p><b>Contexto:</b> desde a Sprint 0, a notificação roda dentro da transação do PIX, e uma falha no e-mail desfaz o pagamento; os módulos da Sprint 1 não mudaram isso. O Extrato da Sprint 2 faz três chamadas HTTP ao monólito e depende dele estar no ar e rápido.</p>
+          <p><b>Contexto:</b> desde a Sprint 0, a notificação roda dentro da transação do PIX, e uma falha no e-mail desfaz o pagamento; os módulos da Sprint 1 não mudaram isso. O Extrato da Sprint 2 faz três chamadas HTTP (Hypertext Transfer Protocol, protocolo de transferência de hipertexto) ao monólito e depende dele estar no ar e rápido.</p>
           <p><b>Decisão:</b> Pagamentos e Contas <strong>publicam eventos</strong> (<code>PagamentoAprovado</code>, <code>ContaAberta</code>) no <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a>, <strong>depois do commit</strong>, na exchange <code>paguai.eventos</code> (topic). Cada consumidor tem a sua fila. Notificações sai do monólito e vira um serviço próprio, com banco próprio. O Extrato passa a manter um <strong>modelo de leitura</strong> com os eventos e deixa de chamar o monólito; o Extrato antigo é apagado. O evento leva o que os consumidores precisam (como os titulares), para eles não perguntarem de volta. O formato dos eventos está em <code>contratos/eventos.asyncapi.yaml</code>.</p>
           <div class="table-wrap"><table>
             <thead><tr><th>Tema</th><th>Decisão</th></tr></thead>
             <tbody>
-              <tr><td>Confirmação</td><td>Ack manual, só depois de o consumidor terminar o trabalho</td></tr>
+              <tr><td>Confirmação</td><td>Ack (confirmação de recebimento) manual, só depois de o consumidor terminar o trabalho</td></tr>
               <tr><td>Entrega e idempotência</td><td>Pelo menos uma vez; cada consumidor guarda o <code>id</code> dos eventos tratados, na mesma transação do efeito</td></tr>
               <tr><td>Retry</td><td>Até 3 tentativas, com 5 s de espera numa fila <code>.retry</code></td></tr>
               <tr><td>Dead letter</td><td>Fila <code>.dlq</code> por consumidor; mensagem inválida vai direto, sem retry; reprocessamento manual</td></tr>
@@ -334,7 +334,7 @@ git push -u origin minha-sprint-03</pre></div>
             </tbody>
           </table></div>
           <p><b>Alternativas consideradas:</b> log de eventos, como o <a class="ext" href="https://kafka.apache.org/" target="_blank" rel="noopener">Kafka</a> (válida; permite reler o histórico, mas pede mais operação e deixa retry e dead letter mais por conta do consumidor; pode voltar com outras necessidades); bibliotecas de mais alto nível, como <a class="ext" href="https://masstransit.massient.com/" target="_blank" rel="noopener">MassTransit</a> ou <a class="ext" href="https://github.com/JasperFx/wolverine" target="_blank" rel="noopener">Wolverine</a> (válidas; escondem os mecanismos que esta sprint quer mostrar); padrão Outbox já nesta sprint (adiado: resolve o dual write, mas acrescenta uma tabela e um publicador; registrado como próximo passo); chamada HTTP em segundo plano (rejeitada: sem fila durável, sem retry e com o acoplamento de volta).</p>
-          <p><b>Consequências:</b> o PIX termina mesmo com Notificações, o Extrato ou o SMTP fora do ar, e o extrato responde mesmo com o monólito parado. Em troca: consistência eventual no extrato (<code>saldoEm</code> diz até quando o saldo está em dia; contrato do Extrato 1.1.0, só com descrições novas); mais coisas para operar (broker, filas, dead letter); entrega pelo menos uma vez, que exige idempotência; e o risco de perder o evento entre o commit e a publicação (dual write), visível no log como <code>EVENTO PERDIDO</code>.</p>
+          <p><b>Consequências:</b> o PIX termina mesmo com Notificações, o Extrato ou o SMTP (Simple Mail Transfer Protocol, protocolo de envio de e-mail) fora do ar, e o extrato responde mesmo com o monólito parado. Em troca: consistência eventual no extrato (<code>saldoEm</code> diz até quando o saldo está em dia; contrato do Extrato 1.1.0, só com descrições novas); mais coisas para operar (broker, filas, dead letter); entrega pelo menos uma vez, que exige idempotência; e o risco de perder o evento entre o commit e a publicação (dual write), visível no log como <code>EVENTO PERDIDO</code>.</p>
         </div>
         <p class="text-sm text-muted">A versão aprovada entra no repositório na tag <code>sprint-04</code>.</p>
       </div>
@@ -360,13 +360,13 @@ git push -u origin minha-sprint-03</pre></div>
   </details>
   <details class="aprofundamento">
     <summary>4. Rodar os testes de mensageria</summary>
-    <p class="mt-2">Com o <a class="ext" href="https://dotnet.microsoft.com/pt-br/download/dotnet/10.0" target="_blank" rel="noopener">.NET 10</a> SDK e o <a class="ext" href="https://docs.docker.com/get-started/docker-overview/" target="_blank" rel="noopener">Docker</a> em execução:</p>
+    <p class="mt-2">Com o <a class="ext" href="https://dotnet.microsoft.com/pt-br/download/dotnet/10.0" target="_blank" rel="noopener">.NET 10</a> SDK (Software Development Kit, kit de desenvolvimento de software) e o <a class="ext" href="https://docs.docker.com/get-started/docker-overview/" target="_blank" rel="noopener">Docker</a> em execução:</p>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">dotnet test --project tests/PagUai.Mensageria.Tests</pre></div>
     <p>Os testes sobem um <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> em contêiner e verificam: sucesso com ack, falha temporária que se resolve na 2ª tentativa, falha permanente que termina na dead letter depois de 3 tentativas, mensagem inválida que vai direto para a dead letter, e publicação numa chave que nenhuma fila assina.</p>
   </details>
   <details class="aprofundamento">
     <summary>5. O contrato dos eventos, validado</summary>
-    <p class="mt-2">O CI valida <code>contratos/eventos.asyncapi.yaml</code> a cada envio. Com o Node.js instalado, rode você mesmo:</p>
+    <p class="mt-2">O CI (Continuous Integration, integração contínua) valida <code>contratos/eventos.asyncapi.yaml</code> a cada envio. Com o Node.js instalado, rode você mesmo:</p>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">npx @asyncapi/cli@6 validate contratos/eventos.asyncapi.yaml</pre></div>
     <p>Os testes <code>ContratoDeEventosTests</code> comparam o contrato com o código: quem publica precisa mandar todos os campos; quem consome só pode ler campos que o contrato garante.</p>
   </details>
@@ -381,7 +381,7 @@ git push -u origin minha-sprint-03</pre></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">Não consigo entrar na interface do RabbitMQ</div><div class="faq-a"><p>Use o usuário <code>paguai</code> e a senha <code>paguai_dev_123</code> (o usuário <code>guest</code> não existe aqui). Se a página não abrir, veja <code>docker compose ps rabbitmq</code>: ele leva alguns segundos para ficar <em>healthy</em>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">PRECONDITION_FAILED ou inequivalent arg nos logs</div><div class="faq-a"><p>A fila já existe no <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> com outros argumentos, por exemplo criada por outra versão. Comece limpo: <code>docker compose down -v</code> e <code>docker compose up -d --build</code>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">port is already allocated na porta 5672 ou 15672</div><div class="faq-a"><p>Outro <a class="ext" href="https://www.rabbitmq.com/docs" target="_blank" rel="noopener">RabbitMQ</a> ou programa usa a porta. Suba em outra, por exemplo: <code>PAGUAI_RABBITMQ_PORT=5673 PAGUAI_RABBITMQ_UI_PORT=15673 docker compose up -d</code>.</p></div></div>
-  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O comando do shovel dá erro de aspas ou de JSON</div><div class="faq-a"><p>Confira se o terminal é o bash (no Windows, o <a class="ext" href="https://gitforwindows.org/" target="_blank" rel="noopener">Git Bash</a>; veja a aba Ambiente, passo 3). O <a class="ext" href="https://learn.microsoft.com/pt-br/powershell/" target="_blank" rel="noopener">PowerShell</a> e o Prompt de Comando tratam as aspas simples do JSON de outro jeito. Outra saída é fazer pela interface: fila <code>notificacoes.dlq</code> → <strong>Move messages</strong>.</p></div></div>
+  <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">O comando do shovel dá erro de aspas ou de JSON</div><div class="faq-a"><p>Confira se o terminal é o bash (no Windows, o <a class="ext" href="https://gitforwindows.org/" target="_blank" rel="noopener">Git Bash</a>; veja a aba Ambiente, passo 3). O <a class="ext" href="https://learn.microsoft.com/pt-br/powershell/" target="_blank" rel="noopener">PowerShell</a> e o Prompt de Comando tratam as aspas simples do JSON (JavaScript Object Notation, formato de texto para dados, nascido no JavaScript) de outro jeito. Outra saída é fazer pela interface: fila <code>notificacoes.dlq</code> → <strong>Move messages</strong>.</p></div></div>
   <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">EVENTO PERDIDO nos logs do monólito sem eu ter parado o RabbitMQ</div><div class="faq-a"><p>O monólito tentou publicar enquanto o broker ainda subia ou estava reiniciando. Veja <code>docker compose ps</code>. É exatamente a dor do dual write da fase 6.</p></div></div>
   <div class="info-banner"><strong>🛠️ Mais casos:</strong> veja a aba <a class="ext" href="#problemas" onclick="switchTab('problemas');return false;">Problemas comuns</a>.</div>
 </div>
@@ -465,13 +465,13 @@ git push -u origin minha-sprint-03</pre></div>
   <div class="card-title">🔁 Recapitulando a Unidade 1</div>
   <ul style="margin-left:22px;line-height:1.9">
     <li><strong>Sprint 0:</strong> o monólito funcionava, mas tudo era publicado junto, e uma falha no e-mail desfazia o PIX.</li>
-    <li><strong>Sprint 1:</strong> os bounded contexts viraram módulos com fronteiras verificadas no build.</li>
+    <li><strong>Sprint 1:</strong> os bounded contexts (contextos delimitados) viraram módulos com fronteiras verificadas no build (compilação).</li>
     <li><strong>Sprint 2:</strong> o Extrato saiu do monólito pelo Strangler Fig, com contrato definido antes do código.</li>
     <li><strong>Sprint 3:</strong> o pagamento passou a <strong>publicar eventos</strong>; Notificações virou serviço, o Extrato ganhou dados próprios, e retry e dead letter garantem que nenhum aviso se perca.</li>
     <li>O que ganhamos: isolamento de falhas e serviços que escalam e são publicados separadamente. O que pagamos: rede, broker, consistência eventual e mais coisas para operar.</li>
   </ul>
   <div class="warning-banner voz-prof-inline"><span class="av-prof av-prof-sm"><img src="img/prof-wellington.jpg" alt="Prof. Wellington"></span><span><strong>Prof. Wellington, para pensar:</strong> a PagUai ficou melhor ou só mais complicada? Meça pelos problemas resolvidos, não pelo número de serviços.</span></div>
-  <div class="success-banner"><strong>➡️ Próxima unidade:</strong> o banco parceiro da PagUai só aceita SOAP. Na Sprint 4, você integra o legado sem deixar o SOAP se espalhar pelo sistema.</div>
+  <div class="success-banner"><strong>➡️ Próxima unidade:</strong> o banco parceiro da PagUai só aceita SOAP (Simple Object Access Protocol, protocolo de troca de mensagens em XML). Na Sprint 4, você integra o legado sem deixar o SOAP se espalhar pelo sistema.</div>
 </div>
 
 </section>
