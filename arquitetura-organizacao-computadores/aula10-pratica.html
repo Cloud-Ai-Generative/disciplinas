@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitetura e Organização de Computadores — Aula 10: Segurança em Nuvem e Computação Quântica</title>
+<!-- HTMLearning v2.18-beta.5 (20/11/2026) — Todos os campos de metadados foram informados (disciplina, aula, unidade, páginas). Dados do professor(a) não informados (campo opcional): linha A2 omitida. O sumário tem 4 subtópicos; o primeiro foi desdobrado em duas abas (segurança em nuvem e segurança em sistemas distribuídos) para atingir o mínimo de 5, e os três da computação quântica viraram uma aba cada. Nenhum conteúdo pedagógico foi inventado; números de qubits, prazos e razões de sobrecarga das demos são modelos de exercício, rotulados como tal. -->
+<style>
+*{box-sizing:border-box}
+:root{
+  --acento:#8E2C6B; --fundo:#f7f0f5; --painel:#ffffff; --tinta:#241021; --suave:#6d5266;
+  --borda:#ddc9d7; --ok:#166534; --erro:#9b1c1c; --real:#faf3f8; --ferr:#f7f4ee; --link:#8E2C6B;
+}
+body.escuro{
+  --fundo:#150e13; --painel:#201620; --tinta:#f2e6ef; --suave:#c9adc0; --borda:#3a2a37;
+  --ok:#1f7a44; --erro:#a52a2a; --real:#2a1c27; --ferr:#241f18; --link:#f0a3d8;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fundo);color:var(--tinta);font-size:18px;line-height:1.55;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body.apresentacao{font-size:22px}
+[hidden]{display:none !important}
+a{color:var(--link)}
+:focus-visible{outline:3px solid #2b4cb0;outline-offset:2px}
+.envolve{max-width:1180px;margin:0 auto;padding:0 14px 40px}
+.modos{position:fixed;top:10px;right:10px;z-index:60;display:flex;gap:8px}
+.modos button{font-size:.78em;padding:8px 12px;border-radius:99px;border:2px solid var(--acento);
+  background:var(--acento);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.modos button:disabled{opacity:.5;cursor:not-allowed}
+header.topo{background:var(--acento);color:#fff;padding:22px 18px;border-radius:0 0 18px 18px;margin-bottom:14px}
+header.topo h1{margin:0 0 6px;font-size:1.5em;line-height:1.25}
+header.topo p{margin:2px 0;font-size:.9em}
+.hud{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--painel);border:3px solid var(--borda);
+  border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 4px 0 rgba(0,0,0,.07)}
+.hud .caixa{font-weight:700}
+.barra{flex:1;min-width:180px;height:16px;background:var(--borda);border-radius:99px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--acento);transition:width .2s}
+.selos{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+.selo{background:var(--acento);color:#fff;border-radius:99px;padding:4px 12px;font-size:.78em;font-weight:700}
+.selo.vazio{background:var(--borda);color:var(--tinta)}
+.faixa-abas{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:10px 6px 0;
+  background:var(--fundo);border-bottom:3px solid var(--acento);scrollbar-width:thin}
+.aba{flex:0 0 auto;white-space:nowrap;border:3px solid var(--acento);border-bottom:none;border-radius:14px 14px 0 0;
+  background:var(--acento);color:#fff;padding:10px 16px;font-size:.86em;font-weight:700;cursor:pointer;margin-bottom:-3px}
+.aba .num{display:inline-block;background:rgba(255,255,255,.25);border-radius:99px;padding:0 8px;margin-right:6px}
+.aba.ativa{background:var(--painel);color:var(--tinta);border-bottom:3px solid var(--painel);position:relative;z-index:31}
+.aba.ativa .num{background:var(--acento);color:#fff}
+.paineis{background:var(--painel);border:3px solid var(--acento);border-top:none;border-radius:0 0 18px 18px;padding:20px 18px 26px}
+.painel{display:none}
+.painel.ativo{display:block}
+.painel h2{margin:.1em 0 .5em;font-size:1.35em}
+.painel h3{font-size:1.08em;margin:1.2em 0 .5em}
+.painel h4{font-size:1em;margin:.6em 0 .3em}
+.missao{background:var(--acento);color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.dupla{grid-template-columns:1fr}}
+.cartao{border:3px solid var(--borda);border-radius:14px;padding:12px 16px;background:var(--painel);
+  box-shadow:0 4px 0 rgba(0,0,0,.07);margin:12px 0}
+.cartao.real{background:var(--real)}
+.cartao.ferr{background:var(--ferr)}
+.cartao ul{margin:.3em 0;padding-left:1.2em}
+.cartao li{margin:.45em 0}
+.demo{border:3px solid var(--acento);border-radius:16px;padding:14px 16px;margin:18px 0;background:var(--painel)}
+.prever{background:#fff4cf;color:#3a2a05;border:3px solid #b45309;border-radius:12px;padding:12px 14px;font-weight:600}
+body.escuro .prever{background:#3b2f10;color:#ffeec2}
+.instrucoes{background:#fff9e6;color:#3a2f0c;border:3px solid #d9a441;border-radius:12px;padding:10px 16px;margin:12px 0}
+body.escuro .instrucoes{background:#2c2513;color:#f6e6bd}
+.instrucoes ol{margin:.3em 0;padding-left:1.3em}
+.legenda{background:#eef3ff;color:#141f3a;border:3px solid #2b4cb0;border-radius:12px;padding:10px 16px;margin:12px 0}
+body.escuro .legenda{background:#171d33;color:#d8e0f7}
+.legenda ul{margin:.3em 0;padding-left:1.2em}
+.palco{border:3px dashed var(--acento);border-radius:14px;padding:14px;background:var(--real);margin:12px 0}
+.btn{background:var(--acento);color:#fff;border:2px solid var(--acento);border-radius:10px;padding:10px 16px;
+  font-size:.92em;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}
+.btn:hover{filter:brightness(1.3)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.tog{background:var(--painel);color:var(--tinta);border:2px solid var(--borda);font-weight:600}
+.btn.tog.on{background:var(--acento);color:#fff;border-color:var(--acento)}
+.btn.peq{font-size:.82em;padding:7px 11px}
+.log{max-height:280px;overflow:auto;border-left:8px solid var(--acento);padding:6px 12px;background:var(--painel);margin-top:10px}
+.msg{border:2px solid var(--borda);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:.94em}
+.msg.ok{border-color:var(--ok)}
+.msg.erro{border-color:var(--erro)}
+.msg.info{border-color:var(--acento)}
+.observa{background:var(--ferr);border:2px dashed var(--suave);border-radius:10px;padding:8px 14px;margin:10px 0;font-size:.92em}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.metrica{border:3px solid var(--borda);border-radius:12px;padding:10px;background:var(--painel);text-align:center}
+.metrica b{display:block;font-size:1.25em}
+.no{border:3px solid var(--borda);border-radius:10px;padding:8px 12px;margin:6px 0;background:var(--painel);font-size:.92em}
+.no.ok{border-color:var(--ok)}
+.no.erro{border-color:var(--erro)}
+.no.destaque{border-color:#b45309;font-weight:700}
+.rotulo-slider{display:block;font-weight:600;margin-top:8px;font-size:.92em}
+input[type=range]{width:100%}
+textarea{width:100%;padding:10px;border:2px solid var(--borda);border-radius:10px;background:var(--painel);color:var(--tinta);font-family:inherit;font-size:.95em}
+.quiz{border:3px solid var(--borda);border-radius:16px;padding:14px 16px;margin:18px 0;background:var(--real)}
+.termos{background:#eef3ff;color:#141f3a;border:3px solid #2b4cb0;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.93em}
+body.escuro .termos{background:#171d33;color:#d8e0f7}
+.pergunta{border-top:2px dashed var(--borda);padding-top:12px;margin-top:12px}
+.pergunta:first-of-type{border-top:none}
+.enun{font-weight:600}
+.alts{display:flex;flex-direction:column;gap:8px}
+.alt{text-align:left;background:var(--painel);color:var(--tinta);border:3px solid var(--borda);border-radius:10px;
+  padding:11px 14px;font-size:.95em;font-family:inherit;cursor:pointer}
+.alt:hover:not(:disabled){border-color:var(--acento)}
+.alt:disabled{cursor:not-allowed}
+.alt.certa{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:700}
+.alt.errada{background:var(--erro);color:#fff;border-color:var(--erro)}
+.fb{margin-top:10px;border-radius:10px;padding:10px 14px;font-size:.95em;display:none}
+.fb.ok{display:block;background:var(--painel);border:3px solid var(--ok)}
+.fb.erro{display:block;background:var(--painel);border:3px solid var(--erro)}
+details.aprof,details.roteiro{border:3px solid var(--borda);border-radius:12px;padding:10px 16px;margin:12px 0;background:var(--real)}
+details.roteiro{background:#fff7e6}
+body.escuro details.roteiro{background:#2a2317}
+details.dicio{background:#eef3ff}
+body.escuro details.dicio{background:#171d33}
+details.conceitos{background:#eefaf1}
+body.escuro details.conceitos{background:#152a1e}
+details.buscas{background:#f3f0ff}
+body.escuro details.buscas{background:#201d2e}
+details.mito{background:#fdf2f8}
+body.escuro details.mito{background:#2a1a24}
+summary{cursor:pointer;font-weight:700}
+dt{font-weight:700;margin-top:.6em}
+dd{margin:.15em 0 .4em 0}
+.conceito{border-bottom:2px dashed var(--borda);padding-bottom:10px;margin-bottom:10px}
+.analogia{background:var(--painel);border-left:6px solid #b45309;padding:8px 12px;border-radius:8px}
+.links li{margin:.5em 0}
+.nota{font-size:.85em;color:var(--suave)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.92em}
+th,td{border:2px solid var(--borda);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--acento);color:#fff}
+.chefao{border:4px solid #8a5a00;border-radius:16px;padding:14px 16px;background:var(--ferr);margin-top:16px}
+.mapa li{margin:.5em 0}
+.cola td:first-child{width:32%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--acento);color:#fff;
+  padding:10px 20px;border-radius:99px;font-weight:700;z-index:80;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.rodape{max-width:1180px;margin:26px auto 0;padding:0 16px 30px;font-size:.82em;color:var(--suave);line-height:1.5}
+.rodape h4{color:var(--tinta);font-size:1.05em;margin:.4em 0 .5em}
+.rodape hr{border:none;border-top:2px solid var(--borda);margin:18px 0}
+.rodape ul{padding-left:1.1em;margin:.3em 0}
+.rodape .contatos div{margin:.25em 0;word-break:break-all}
+body.apresentacao .roteiro{border-color:#8a5a00}
+@media(max-width:640px){
+  body{font-size:17px}
+  header.topo h1{font-size:1.25em;padding-right:70px}
+  .modos button{font-size:.68em;padding:7px 9px}
+  .painel h2{font-size:1.15em}
+}
+</style>
+</head>
+<body>
+<div class="modos">
+  <button id="btnModo" type="button" aria-pressed="false">🎤 Apresentação</button>
+  <button id="btnEscuro" type="button" aria-pressed="false">🌙 Escuro</button>
+</div>
+
+<header class="topo">
+  <h1>⚛️ Arquitetura e Organização de Computadores — Aula 10: Segurança em Nuvem e Computação Quântica</h1>
+  <p>Unidade 4 · Páginas 44 a 59 · Aula interativa offline (arquivo único)</p>
+  <p>Trilha de sala: 30 minutos percorrendo as 5 abas · Revisão com mapa, cola rápida e Chefão</p>
+</header>
+
+<div class="envolve">
+  <div class="hud">
+    <span class="caixa">⭐ XP: <span id="xp">0</span></span>
+    <span class="caixa" id="progTexto">Progresso: 0 de 15 perguntas</span>
+    <span class="barra"><i id="progBarra"></i></span>
+    <span class="selos" id="selos"><span class="selo vazio">Nenhum selo ainda: complete o quiz de uma aba</span></span>
+  </div>
+  <nav class="faixa-abas" id="faixa" role="tablist" aria-label="Abas da aula"></nav>
+  <main class="paineis" id="paineis"></main>
+  <noscript><p style="padding:16px">Esta aula interativa precisa de JavaScript ativado no navegador.</p></noscript>
+</div>
+
+<footer class="rodape">
+  <h4>📋 FICHA TÉCNICA DA AULA</h4>
+  <div>Arquitetura e Organização de Computadores — Aula 10, Unidade 4, págs. 44–59 · Gerado em 25/11/2026 · 5 abas · 15 perguntas · 5 demos · cor #8E2C6B</div>
+  <hr>
+  <h4>🪄 SOBRE O HTMLearning · v2.18-beta.5 (20/11/2026)</h4>
+  <div>Transformar o sumário de qualquer disciplina em uma classe interativa em HTML único e offline, com previsão antes do clique, tentativa e erro guiado e exemplos reais.</div>
+  <ul>
+    <li>O que é: metodologia e arquitetura de prompts que converte sumários em aulas interativas em minutos, com IAs gratuitas.</li>
+    <li>O que entrega: 5 a 7 abas + Revisão, simulações com previsão, quiz com retry sem revelar gabarito, linguagem plana, Modos Apresentação/Leitura.</li>
+    <li>Por que é inclusivo: um único .html leve, 100% offline, roda em PC e celular e viaja em pen drive para escolas desconectadas ou áreas rurais.</li>
+  </ul>
+  <div>Idealizador do projeto: Professor Wellington Dimas da Cruz</div>
+  <div>Apoiadora do projeto: Prof.ª Dr.ª Mariella Berger Andrade (IFES / CEFOR)</div>
+  <div class="contatos">
+    <div><strong>Contatos e links do projeto:</strong></div>
+    <div>E-mail do idealizador: <a href="mailto:cloud.ai-generative@outlook.com">cloud.ai-generative@outlook.com</a></div>
+    <div>Repositório GitHub do idealizador: <a href="https://github.com/cloud-ai-Generative" target="_blank" rel="noopener">https://github.com/cloud-ai-Generative</a></div>
+    <div>Currículo Lattes do idealizador: <a href="https://lattes.cnpq.br/6801791839011321" target="_blank" rel="noopener">https://lattes.cnpq.br/6801791839011321</a></div>
+    <div>Currículo Lattes da apoiadora: <a href="https://lattes.cnpq.br/3929645439848570" target="_blank" rel="noopener">https://lattes.cnpq.br/3929645439848570</a></div>
+    <div>Site oficial do projeto: <a href="https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html" target="_blank" rel="noopener">https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html</a></div>
+  </div>
+  <div>Licença do HTMLearning (metodologia e prompt): <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0 (Creative Commons Atribuição 4.0 Internacional)</a>. O conteúdo da aula pertence ao professor da disciplina.</div>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const AULA_DADOS = {
+  abas:[
+  {
+    id:"aba-1", rotulo:"Segurança na nuvem",
+    titulo:"Nuvem: desafios e considerações de segurança",
+    missao:"Dizer de quem é cada responsabilidade e escolher a medida que resolve o problema real, não o aparente.",
+    narrativa:"Alugar computador de outra empresa muda o desenho da segurança, não a sua necessidade. Parte do trabalho passa ao provedor; a parte que decide quem vê o dado continua sua. A maior parte dos incidentes em nuvem não vem de invasão sofisticada: vem de configuração que alguém deixou aberta.",
+    mundoReal:[
+      "Vazamentos de pastas públicas em armazenamento de objetos, como o Amazon S3 (serviço de arquivos da Amazon), expuseram cadastros de empresas de vários setores: o provedor não foi invadido, a permissão foi liberada pelo cliente.",
+      "A SolarWinds (empresa de programas de monitoramento de redes) teve o próprio processo de publicação comprometido em 2020, e clientes instalaram uma atualização assinada que continha código malicioso: confiar na assinatura não bastou."
+    ],
+    ferramentas:[
+      "Modelo de responsabilidade compartilhada publicado por cada provedor, item por item.",
+      "Verificação contínua de configuração da conta e trilha de auditoria das ações, enviadas para fora da conta."
+    ],
+    dicionario:[
+      {termo:"Responsabilidade compartilhada", def:"Divisão das tarefas de segurança entre provedor e cliente."},
+      {termo:"Multilocação", def:"Vários clientes diferentes usando a mesma infraestrutura física, isolados por software."},
+      {termo:"Identidade como perímetro", def:"Quando a fronteira de proteção passa a ser quem é você e o que pode fazer, não o cabo da rede."},
+      {termo:"Cifrar em repouso", def:"Embaralhar o dado gravado, protegendo contra cópia do disco ou da pasta."},
+      {termo:"Cofre de chaves (KMS)", def:"Serviço que guarda as chaves separadas dos dados e registra cada uso."},
+      {termo:"Computação confidencial", def:"Processar o dado dentro de uma área protegida do processador, cifrada mesmo em uso."},
+      {termo:"Soberania de dado", def:"Exigência de que o dado fique em determinada jurisdição ou região."},
+      {termo:"Cadeia de suprimento", def:"Tudo o que vem de fora e entra no seu sistema: bibliotecas, imagens e atualizações."}
+    ],
+    conceitos:[
+      {titulo:"O que muda de lado e o que nunca muda",
+       texto:"Prédio, energia, hardware e a camada que fatia o servidor passam ao provedor; em serviços gerenciados, o motor e suas correções também. Identidade, permissões, configuração e dados nunca mudam de lado. É nessa parte que nasce a maior parte dos incidentes.",
+       analogia:"💡 Condomínio: o prédio cuida da estrutura e da portaria; o morador cuida da tranca da sua porta e de quem recebe a chave.",
+       exemploReal:"O Amazon EC2 (serviço da Amazon que aluga máquinas virtuais) entrega a máquina e o cliente corrige o sistema dentro dela; o Amazon RDS (banco administrado pela Amazon) recebe as correções do motor pelo provedor."},
+      {titulo:"Cifra, permissão e cadeia de suprimento são camadas distintas",
+       texto:"Cifrar protege contra cópia do disco; permissão decide quem pode pedir o dado; verificar a cadeia de suprimento protege contra o que você instala sem ter escrito. Nenhuma substitui a outra: pasta pública com disco cifrado continua vazando, e atualização assinada pode conter código malicioso.",
+       analogia:"💡 Cofre, porta trancada e conferência do entregador: três proteções diferentes para três jeitos diferentes de perder algo.",
+       exemploReal:"Depois do caso da SolarWinds (empresa de monitoramento de redes, 2020), muitas organizações passaram a verificar a procedência da atualização além da assinatura, porque a assinatura estava correta."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: cifrar os arquivos de uma pasta que está aberta ao público resolve o vazamento?",
+      passos:[
+        {acao:"Leia a situação da pasta pública cifrada e escolha uma resposta.", ve:"A errada fica vermelha com explicação; as outras continuam liberadas.", significa:"Cifra e permissão protegem cenários diferentes."},
+        {acao:"Avance para a situação da chave no código.", ve:"O quadro verde mostra a guarda separada.", significa:"Chave junto do dado é chave na maçaneta."},
+        {acao:"Resolva a situação da atualização assinada e leia o resumo.", ve:"A regra comum aparece no fim.", significa:"Cada camada cobre um jeito de perder; nenhuma cobre todos."}
+      ]
+    },
+    demo:{
+      tipo:"cenario", titulo:"Três dilemas de segurança em nuvem",
+      config:{
+        rodadas:[
+          {situacao:"Uma pasta com dados de clientes está aberta ao público e o disco do armazenamento está cifrado. A equipe discute se aumentar o tamanho da chave resolve.",
+           pergunta:"Qual medida resolve o problema?",
+           opcoes:[
+             {t:"Fechar o acesso público e exigir permissão por identidade", ok:true, fb:"Quem baixa pelo serviço recebe o conteúdo legível: a cifra do disco não é consultada nesse caminho. Permissão é o controle que fecha a porta."},
+             {t:"Aumentar o tamanho da chave de criptografia", ok:false, fb:"Chave maior não muda o fato de o serviço entregar o arquivo a qualquer pessoa com o endereço."},
+             {t:"Trocar o provedor de armazenamento", ok:false, fb:"O outro provedor oferece o mesmo tipo de permissão. O problema é a configuração do cliente, não o fornecedor."}
+           ]},
+          {situacao:"A chave de acesso ao serviço está escrita no código da aplicação, que fica em um repositório compartilhado com toda a equipe e com integrações.",
+           pergunta:"Qual é a correção adequada?",
+           opcoes:[
+             {t:"Mover a chave para um cofre ou variável de ambiente e rotacionar a que foi exposta", ok:true, fb:"Guarda separada mais rotação: a chave antiga deixa de valer e a nova não circula com o código."},
+             {t:"Manter no código, mas tornar o repositório privado", ok:false, fb:"Repositório privado ainda tem muitas pessoas e integrações com acesso, e o histórico guarda o segredo para sempre."},
+             {t:"Cifrar o arquivo de código que contém a chave", ok:false, fb:"A aplicação precisa ler a chave para funcionar, então a forma de decifrar fica junto. É o mesmo problema com uma camada de tinta."}
+           ]},
+          {situacao:"Um fornecedor envia uma atualização assinada digitalmente e a equipe vai instalá-la em todos os servidores de uma vez.",
+           pergunta:"Qual prática reduz mais o risco?",
+           opcoes:[
+             {t:"Verificar procedência e implantar em lotes pequenos, com caminho de volta", ok:true, fb:"Assinatura prova origem e integridade, não ausência de código malicioso. Lotes pequenos limitam o alcance se algo estiver errado."},
+             {t:"Confiar na assinatura e instalar em tudo imediatamente", ok:false, fb:"Foi o que aconteceu no caso da SolarWinds (empresa de monitoramento de redes, 2020): a atualização assinada continha código malicioso."},
+             {t:"Recusar toda atualização de fornecedor", ok:false, fb:"Não atualizar deixa falhas conhecidas abertas. O caminho é verificar e limitar o alcance, não congelar."}
+           ]}
+        ],
+        resumo:"Regra de bolso: identidade, permissões, configuração e dados são sempre do cliente; cifra, permissão e verificação da cadeia de suprimento são camadas diferentes. Exemplo real: vazamentos de pastas públicas em armazenamento de objetos foram erro de configuração do cliente, não invasão do provedor."
+      }
+    },
+    termosQuiz:"Responsabilidade compartilhada = divisão de tarefas entre provedor e cliente · multilocação = vários clientes na mesma infraestrutura isolados por software · identidade como perímetro = a fronteira é quem pode o quê · cifrar em repouso = embaralhar o gravado · cofre de chaves (KMS) = guarda separada com registro de uso · computação confidencial = proteger o dado mesmo em uso · cadeia de suprimento = o que vem de fora e entra no sistema.",
+    quiz:[
+      {q:"Em um serviço de banco gerenciado, quem aplica a correção do motor?",
+       alts:[
+         {t:"O provedor, dentro da janela combinada", ok:true, fb:"Serviço gerenciado inclui a manutenção do motor. O cliente ainda escolhe a janela e testa o impacto."},
+         {t:"O cliente, como na máquina alugada crua", ok:false, fb:"No gerenciado o cliente não acessa o sistema onde o motor roda: essa tarefa mudou de lado."},
+         {t:"Ninguém, porque serviço gerenciado não precisa de correção", ok:false, fb:"Todo software precisa. Muda quem aplica, não se aplica."}
+       ]},
+      {q:"O que a assinatura digital de uma atualização garante?",
+       alts:[
+         {t:"Origem e integridade do arquivo, não ausência de código malicioso", ok:true, fb:"Ela prova quem publicou e que não houve alteração no caminho. O processo de publicação pode ter sido comprometido."},
+         {t:"Que o programa foi auditado por um terceiro independente", ok:false, fb:"Assinatura não é auditoria de código. São processos distintos."},
+         {t:"Que a instalação não afetará o funcionamento", ok:false, fb:"Não há garantia de comportamento. Por isso lotes pequenos e caminho de volta."}
+       ]},
+      {q:"Por que a identidade virou o perímetro em nuvem?",
+       alts:[
+         {t:"Porque os serviços são acessados de qualquer lugar, e o que separa é quem pode o quê", ok:true, fb:"Não há mais um cabo que delimita a rede interna. A decisão de acesso passa a ser por identidade e contexto."},
+         {t:"Porque a criptografia deixou de ser necessária", ok:false, fb:"Continua necessária: identidade e cifra cobrem riscos diferentes e se somam."},
+         {t:"Porque o provedor assume a autenticação dos usuários do cliente", ok:false, fb:"O provedor oferece ferramentas; decidir quem pode ver cada dado continua sendo do cliente."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=desafios+de+seguran%C3%A7a+computa%C3%A7%C3%A3o+em+nuvem+responsabilidade+compartilhada"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=desafios+de+seguran%C3%A7a+computa%C3%A7%C3%A3o+em+nuvem+responsabilidade+compartilhada"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=desafios+de+seguran%C3%A7a+computa%C3%A7%C3%A3o+em+nuvem+responsabilidade+compartilhada+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Migrar para a nuvem transfere a responsabilidade pelos incidentes com dados ao provedor.", verdade:false,
+      explicacao:"Mito. O provedor responde pela parte dele: infraestrutura e, nos serviços gerenciados, o motor. Identidade, permissões, configuração e dados continuam com o cliente — e é aí que nasce a maior parte dos incidentes."}
+  },
+
+  {
+    id:"aba-2", rotulo:"Sistemas distribuídos",
+    titulo:"Segurança em sistemas distribuídos: confiança entre muitas peças",
+    missao:"Calcular a superfície de um sistema distribuído e escolher o controle que limita o alcance de uma peça comprometida.",
+    narrativa:"Quando o sistema deixa de ser um programa e passa a ser muitos serviços conversando, cada conversa é uma porta e cada peça comprometida alcança as vizinhas. Segurança distribuída é menos sobre impedir toda entrada e mais sobre limitar o que uma entrada consegue alcançar.",
+    mundoReal:[
+      "Arquiteturas de muitos serviços usam identidade por serviço e comunicação cifrada entre eles, com verificação dos dois lados, em vez de confiar apenas em estar dentro da rede.",
+      "O modelo de confiança zero parte do princípio de que estar dentro da rede não é credencial: cada acesso é verificado por identidade e contexto, mesmo entre serviços internos."
+    ],
+    ferramentas:[
+      "mTLS (mutual TLS; TLS com verificação dos dois lados), que dá identidade cifrada a cada serviço.",
+      "Malha de serviços, cofre de segredos e segmentação por ambiente, com registros enviados para fora do sistema."
+    ],
+    dicionario:[
+      {termo:"Superfície de ataque", def:"Soma dos pontos por onde alguém pode tentar entrar: serviços, portas, credenciais."},
+      {termo:"Raio de alcance", def:"Quantas peças uma peça comprometida consegue alcançar."},
+      {termo:"mTLS (mutual Transport Layer Security)", def:"Conexão cifrada em que cliente e servidor provam quem são."},
+      {termo:"Confiança zero (zero trust)", def:"Nunca confiar por padrão; verificar identidade e contexto a cada acesso."},
+      {termo:"Menor privilégio por serviço", def:"Cada serviço só acessa o que precisa para a sua função."},
+      {termo:"Segmentação", def:"Separar ambientes e grupos de serviços para conter propagação."},
+      {termo:"Movimento lateral", def:"Ir de uma peça comprometida para outra dentro do sistema."},
+      {termo:"Segredo de serviço", def:"Credencial que um serviço usa para falar com outro; precisa de cofre e rotação."}
+    ],
+    conceitos:[
+      {titulo:"A conta da superfície e do alcance",
+       texto:"Se cada serviço pode falar com todos os outros, o número de conversas possíveis é n × (n − 1) ÷ 2. Em palavras: uma ligação para cada par. Com dez serviços são quarenta e cinco conversas para proteger. Reduzir quem pode falar com quem reduz a superfície mais do que reforçar uma porta só.",
+       analogia:"💡 Prédio com todas as portas internas destrancadas: basta entrar em uma sala para visitar todas as outras.",
+       exemploReal:"Em ambientes com muitos serviços, equipes adotam regras explícitas de quem pode chamar quem, justamente para diminuir o número de caminhos que um invasor poderia usar."},
+      {titulo:"Assuma que uma peça vai cair — e limite o estrago",
+       texto:"Impedir toda entrada é impossível em sistema grande. O que se projeta é o alcance: identidade por serviço, menor privilégio, segmentação e registro fora do sistema. Assim, uma peça comprometida vale pouco para quem entrou, e o caminho percorrido fica registrado.",
+       analogia:"💡 Navio com compartimentos estanques: um alagado não afunda o navio inteiro.",
+       exemploReal:"Casos de programa de resgate em redes sem separação mostraram propagação de uma estação para servidores inteiros; com segmentação, o alcance fica restrito a um pedaço."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: com dez serviços que podem falar com todos os outros, quantas conversas precisam ser protegidas?",
+      passos:[
+        {acao:"Aumente o número de serviços e observe as duas contas.", ve:"Conversas possíveis e raio de alcance crescem juntos.", significa:"Crescer em número de peças cresce em superfície."},
+        {acao:"Ligue a segmentação e o menor privilégio por serviço.", ve:"O raio de alcance cai mesmo com o mesmo número de serviços.", significa:"Limitar quem fala com quem vale mais que reforçar uma porta."},
+        {acao:"Desligue o registro centralizado e leia o alerta.", ve:"O quadro aponta trilha apagável.", significa:"Sem registro fora do sistema, não se reconstrói o caminho percorrido."}
+      ]
+    },
+    demo:{
+      tipo:"distribuido", titulo:"Superfície, alcance e controles de contenção",
+      config:{
+        controles:[
+          {id:"mtls", nome:"🔐 Identidade e cifra entre serviços (mTLS)", inicial:false, peso:20},
+          {id:"privilegio", nome:"🎯 Menor privilégio por serviço", inicial:false, peso:25},
+          {id:"segmenta", nome:"🧱 Segmentação por ambiente", inicial:false, peso:25},
+          {id:"cofre", nome:"🗝️ Segredos em cofre com rotação", inicial:false, peso:15},
+          {id:"registro", nome:"🧾 Registro enviado para fora do sistema", inicial:false, peso:15}
+        ],
+        observa:[
+          "Conversas possíveis crescem com o quadrado do número de serviços.",
+          "Segmentação e menor privilégio reduzem o alcance sem reduzir o número de peças.",
+          "Registro fora do sistema é o que permite reconstruir o caminho depois."
+        ]
+      },
+      legenda:[
+        "Conversas possíveis = n × (n − 1) ÷ 2. Em palavras: uma ligação para cada par de serviços.",
+        "Raio de alcance = quantos serviços uma peça comprometida consegue chamar (modelo de exercício).",
+        "mTLS = conexão cifrada com verificação dos dois lados · confiança zero = verificar sempre.",
+        "Os percentuais de proteção são um modelo de exercício, não medida real de risco."
+      ]
+    },
+    termosQuiz:"Superfície de ataque = soma dos pontos de entrada · raio de alcance = quantas peças uma comprometida alcança · mTLS = cifra com verificação dos dois lados · confiança zero = verificar identidade e contexto sempre · menor privilégio por serviço = só o necessário · segmentação = separar para conter · movimento lateral = ir de uma peça a outra.",
+    quiz:[
+      {q:"Dez serviços que podem falar com todos os outros geram quantas conversas possíveis?",
+       alts:[
+         {t:"45", ok:true, fb:"n × (n − 1) ÷ 2 = 10 × 9 ÷ 2 = 45. Em palavras: uma ligação para cada par."},
+         {t:"10", ok:false, fb:"Dez é o número de peças, não de pares. Cada peça conversa com nove outras, e cada par é contado uma vez."},
+         {t:"100", ok:false, fb:"Esse valor contaria cada par duas vezes e ainda incluiria a peça falando consigo mesma."}
+       ]},
+      {q:"Qual medida reduz mais o alcance de uma peça comprometida?",
+       alts:[
+         {t:"Menor privilégio por serviço combinado com segmentação", ok:true, fb:"Limita a quem aquela peça pode chamar e até onde o problema se propaga. É o compartimento estanque do navio."},
+         {t:"Aumentar o tamanho da chave de criptografia do disco", ok:false, fb:"Protege contra cópia física, não contra uma peça legítima chamando outra além do necessário."},
+         {t:"Colocar todos os serviços na mesma rede para facilitar", ok:false, fb:"Facilita também o movimento lateral: uma entrada alcança tudo."}
+       ]},
+      {q:"Por que enviar registros para fora do sistema?",
+       alts:[
+         {t:"Para que a peça comprometida não possa apagar a própria trilha", ok:true, fb:"Registro local pode ser desativado por quem tem privilégio ali. Fora, a prova sobrevive e permite reconstruir o caminho."},
+         {t:"Para acelerar a comunicação entre serviços", ok:false, fb:"Não tem efeito na velocidade da conversa. O objetivo é preservação de evidência."},
+         {t:"Porque registro local não é legível", ok:false, fb:"É legível. O problema é poder ser alterado por quem comprometeu a peça."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=seguran%C3%A7a+sistemas+distribu%C3%ADdos+mtls+confian%C3%A7a+zero+segmenta%C3%A7%C3%A3o"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=seguran%C3%A7a+sistemas+distribu%C3%ADdos+mtls+confian%C3%A7a+zero+segmenta%C3%A7%C3%A3o"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=seguran%C3%A7a+sistemas+distribu%C3%ADdos+mtls+confian%C3%A7a+zero+segmenta%C3%A7%C3%A3o+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Se os serviços estão dentro da rede privada, não precisam se autenticar entre si.", verdade:false,
+      explicacao:"Mito. Estar dentro da rede não é credencial: basta uma peça comprometida para que todas as conversas internas fiquem disponíveis. O modelo de confiança zero verifica identidade e contexto a cada acesso, inclusive entre serviços internos."}
+  },
+
+  {
+    id:"aba-3", rotulo:"Princípios quânticos",
+    titulo:"Princípios fundamentais da computação quântica",
+    missao:"Explicar qubit, superposição, emaranhamento e medição sem cair no mito do paralelismo mágico.",
+    narrativa:"O computador quântico não é um computador clássico mais rápido: é um jeito diferente de guardar e transformar informação. A unidade é o qubit, que pode estar em superposição de zero e um. O ganho não vem de ler todas as respostas ao mesmo tempo — vem de arranjar as contas para que as respostas erradas se cancelem.",
+    mundoReal:[
+      "O chip Willow, anunciado pelo Google no fim de 2024, mostrou avanço em correção de erro quântico, um dos obstáculos centrais para máquinas úteis em escala.",
+      "A IBM apresentou chips com mais de mil qubits físicos, como o Condor, e mantém um roteiro público de progresso — mas qubit físico não é qubit confiável para cálculo longo."
+    ],
+    ferramentas:[
+      "Simuladores de circuito quântico que rodam em computador comum, usados para aprender e testar algoritmos pequenos.",
+      "Plataformas de acesso a máquinas reais por nuvem, oferecidas por fabricantes e provedores."
+    ],
+    dicionario:[
+      {termo:"Qubit", def:"Unidade de informação quântica; pode estar em superposição de zero e um."},
+      {termo:"Superposição", def:"Combinação de zero e um com pesos, que só vira um valor definido ao medir."},
+      {termo:"Emaranhamento", def:"Correlação entre qubits que não existe no mundo clássico: medir um informa sobre o outro."},
+      {termo:"Interferência", def:"Somar e cancelar pesos para que respostas erradas desapareçam e certas se reforcem."},
+      {termo:"Medição", def:"Ler o estado; devolve um valor clássico e destrói a superposição."},
+      {termo:"Porta quântica", def:"Operação que gira ou combina pesos, como Hadamard e CNOT."},
+      {termo:"Hadamard", def:"Porta que cria superposição a partir de um valor definido."},
+      {termo:"CNOT", def:"Porta de dois qubits que inverte o alvo quando o controle é um; cria emaranhamento."},
+      {termo:"Amplitude", def:"Peso de cada possibilidade; o quadrado dele dá a probabilidade de medir aquela saída."}
+    ],
+    conceitos:[
+      {titulo:"Superposição não é ler todas as respostas",
+       texto:"Com n qubits o estado descreve 2 elevado a n amplitudes. Em palavras: dois qubits guardam quatro pesos, três guardam oito. Mas a medição devolve apenas n bits, um valor só. O truque dos algoritmos é usar interferência para aumentar a chance de a medição cair na resposta certa — não é sair lendo todas.",
+       analogia:"💡 Ondas na água: duas ondas podem se somar ou se cancelar. O algoritmo organiza o cancelamento das respostas erradas.",
+       exemploReal:"O algoritmo de busca de Grover, publicado em 1996, usa exatamente esse arranjo de interferência para obter ganho quadrático, e não exponencial."},
+      {titulo:"Emaranhamento é correlação, não telefone",
+       texto:"Dois qubits emaranhados dão resultados correlacionados: medir um restringe o que se verá no outro. Isso não transmite mensagem mais rápido que a luz, porque cada resultado isolado é aleatório. E não se pode copiar um estado desconhecido: medir para copiar destrói a superposição.",
+       analogia:"💡 Duas moedas girando que, ao parar, sempre mostram lados combinados — mas nenhuma consegue avisar a outra de longe.",
+       exemploReal:"Portas de dois qubits como a CNOT são o mecanismo padrão para criar emaranhamento em circuitos, e é isso que a demo desta aba reproduz com dois qubits."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: depois de criar superposição e emaranhar os dois qubits, quais saídas você espera ver ao medir?",
+      passos:[
+        {acao:"Aplique Hadamard no primeiro qubit e observe as amplitudes.", ve:"Duas possibilidades passam a ter peso igual.", significa:"Superposição criada; a medição ainda devolveria um valor só."},
+        {acao:"Aplique CNOT e depois Medir 100 vezes.", ve:"Só duas saídas aparecem, sempre com os dois bits iguais.", significa:"Emaranhamento: correlação que o clássico não produz."},
+        {acao:"Aplique Hadamard de novo no primeiro qubit antes de medir.", ve:"A distribuição muda.", significa:"Interferência: os pesos se somam e se cancelam conforme as portas."}
+      ]
+    },
+    demo:{
+      tipo:"circuito", titulo:"Circuito de dois qubits: portas, amplitudes e medição",
+      config:{
+        observa:[
+          "Amplitude é peso; probabilidade é o quadrado dele. Pesos negativos existem e se cancelam.",
+          "Hadamard cria superposição; CNOT emaranha; medir devolve um valor clássico e destrói a superposição.",
+          "No estado emaranhado, as saídas com bits diferentes nunca aparecem."
+        ]
+      },
+      legenda:[
+        "|00>, |01>, |10>, |11> = as quatro saídas possíveis de dois bits; o primeiro símbolo é o qubit 1 e o segundo é o qubit 0.",
+        "Amplitude = peso de cada saída; probabilidade = amplitude ao quadrado.",
+        "Hadamard (H) = cria superposição · CNOT = inverte o alvo quando o controle é um.",
+        "A simulação é clássica e exata para dois qubits, sem ruído; não representa uma máquina real."
+      ]
+    },
+    termosQuiz:"Qubit = unidade quântica em superposição · superposição = combinação com pesos até medir · emaranhamento = correlação entre qubits · interferência = somar e cancelar pesos · medição = ler e destruir a superposição · Hadamard = porta que cria superposição · CNOT = porta de dois qubits que emaranha · amplitude = peso cuja raiz quadrada não é a probabilidade; o quadrado é.",
+    quiz:[
+      {q:"O que a medição de dois qubits em superposição devolve?",
+       alts:[
+         {t:"Um valor clássico de dois bits, escolhido conforme as probabilidades", ok:true, fb:"A superposição descreve vários pesos, mas a leitura entrega um resultado só e destrói a superposição."},
+         {t:"Todas as combinações ao mesmo tempo", ok:false, fb:"Esse é o mito do paralelismo mágico. A leitura é de um valor; o ganho vem da interferência antes de medir."},
+         {t:"O valor médio das amplitudes", ok:false, fb:"Não se lê média: sorteia-se uma saída conforme o quadrado das amplitudes."}
+       ]},
+      {q:"No estado emaranhado criado por Hadamard e CNOT, quais saídas aparecem?",
+       alts:[
+         {t:"Apenas as duas em que os bits são iguais", ok:true, fb:"É a correlação do emaranhamento: as saídas com bits diferentes têm probabilidade zero."},
+         {t:"As quatro, com a mesma frequência", ok:false, fb:"Isso seria superposição sem emaranhamento. A CNOT muda a distribuição e elimina duas saídas."},
+         {t:"Sempre a mesma saída, de forma determinística", ok:false, fb:"Há aleatoriedade entre as duas saídas permitidas; o que é fixo é a correlação entre os bits."}
+       ]},
+      {q:"De onde vem o ganho de um algoritmo quântico?",
+       alts:[
+         {t:"De arranjar interferência para cancelar respostas erradas e reforçar as certas", ok:true, fb:"O algoritmo trabalha os pesos antes da medição, para que a leitura tenha alta chance de cair na resposta útil."},
+         {t:"De testar todas as respostas e escolher a melhor depois de ler", ok:false, fb:"Não se lê todas. A leitura devolve um valor; sem interferência bem desenhada, ela é quase aleatória."},
+         {t:"De usar um processador com clock mais alto", ok:false, fb:"Não é questão de frequência. É um modelo de informação e de operação diferente."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=princ%C3%ADpios+computa%C3%A7%C3%A3o+qu%C3%A2ntica+qubit+superposi%C3%A7%C3%A3o+emaranhamento"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=princ%C3%ADpios+computa%C3%A7%C3%A3o+qu%C3%A2ntica+qubit+superposi%C3%A7%C3%A3o+emaranhamento"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=princ%C3%ADpios+computa%C3%A7%C3%A3o+qu%C3%A2ntica+qubit+superposi%C3%A7%C3%A3o+emaranhamento+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"O computador quântico testa todas as respostas ao mesmo tempo e lê a correta.", verdade:false,
+      explicacao:"Mito. A medição devolve um valor só. O ganho vem de desenhar interferência antes de medir, para que respostas erradas se cancelem — e isso só funciona para certos problemas, com algoritmos específicos."}
+  },
+
+  {
+    id:"aba-4", rotulo:"Aplicações e ganhos",
+    titulo:"Aplicações transformadoras e benefícios — com o estado real de cada uma",
+    missao:"Distinguir onde há ganho teórico demonstrado, onde há pesquisa e onde ainda não há vantagem comprovada.",
+    narrativa:"Computação quântica tem promessa grande e manchetes maiores. Separar o que é resultado matemático do que é expectativa é parte do trabalho de quem avalia tecnologia. Há problemas com ganho provado no papel, há pesquisa ativa e há áreas em que, até hoje, não se mostrou vantagem prática sobre o clássico.",
+    mundoReal:[
+      "A ideia de usar máquina quântica para simular química vem de Richard Feynman (físico americano), que observou que simular natureza quântica em computador clássico custa caro justamente porque a natureza é quântica.",
+      "Fabricantes como IBM e Google publicam roteiros e resultados de correção de erro, e o meio técnico acompanha esses anúncios com ressalvas: demonstração em laboratório não é vantagem em problema comercial."
+    ],
+    ferramentas:[
+      "Bibliotecas de simulação e de algoritmos quânticos, usadas em pesquisa e ensino.",
+      "Acesso a máquinas reais por nuvem, com filas e limites de tamanho de circuito."
+    ],
+    dicionario:[
+      {termo:"Simulação quântica", def:"Usar máquina quântica para reproduzir comportamento de moléculas e materiais."},
+      {termo:"Otimização combinatória", def:"Escolher a melhor combinação entre muitas, como rotas e escalas."},
+      {termo:"Ganho exponencial", def:"Vantagem que cresce muito rápido com o tamanho do problema, como na fatoração."},
+      {termo:"Ganho quadrático", def:"Vantagem proporcional à raiz do esforço clássico, como na busca não estruturada."},
+      {termo:"Vantagem quântica", def:"Fazer algo útil que o melhor método clássico não consegue em tempo razoável."},
+      {termo:"NISQ (Noisy Intermediate-Scale Quantum)", def:"Máquinas atuais: escala intermediária e com ruído, ainda sem correção plena."},
+      {termo:"Algoritmo híbrido", def:"Dividir o problema entre máquina clássica e quântica, iterando entre as duas."},
+      {termo:"Reprodutibilidade", def:"Outro grupo conseguir confirmar o resultado anunciado."}
+    ],
+    conceitos:[
+      {titulo:"Três degraus de maturidade",
+       texto:"Resultado matemático provado, como fatoração e busca; pesquisa ativa com demonstrações pequenas, como simulação de moléculas e otimização; e áreas sem vantagem prática mostrada, como treino de modelos grandes de aprendizado de máquina. Colocar cada promessa no degrau certo evita decisão de investimento errada.",
+       analogia:"💡 Remédio: há o que já passou por ensaio clínico, o que está em teste e o que só tem hipótese. Todos são pesquisa, mas não são o mesmo nível de evidência.",
+       exemploReal:"O algoritmo de Shor, publicado em 1994, é resultado matemático consolidado; já vantagem em otimização comercial segue sem demonstração aceita de forma ampla."},
+      {titulo:"O gargalo não é a ideia, é a máquina",
+       texto:"Algoritmos úteis exigem circuitos longos e confiáveis. As máquinas atuais têm ruído e escala intermediária, o que limita o tamanho do problema. Por isso boa parte do trabalho hoje é híbrido e experimental, e por isso correção de erro é o assunto mais importante do setor.",
+       analogia:"💡 Receita excelente em cozinha sem forno confiável: o prato não sai, por melhor que seja a receita.",
+       exemploReal:"O anúncio do chip Willow pelo Google no fim de 2024 foi notícia justamente por avançar em correção de erro, não por resolver um problema comercial."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: treinar um modelo grande de inteligência artificial já tem vantagem quântica comprovada?",
+      passos:[
+        {acao:"Escolha simulação de molécula e leia a ficha.", ve:"Tipo de ganho, estado atual e o que falta aparecem separados.", significa:"Promessa e maturidade são informações diferentes."},
+        {acao:"Escolha quebrar RSA e compare.", ve:"O ganho é matemático e provado, mas depende de máquina que não existe.", significa:"Resultado provado não é capacidade disponível."},
+        {acao:"Escolha otimização de rotas e depois treino de IA.", ve:"Os degraus de evidência mudam.", significa:"Nem toda manchete está no mesmo nível de comprovação."}
+      ]
+    },
+    demo:{
+      tipo:"aplicacoes", titulo:"Ficha de cada aplicação: ganho, estado e o que falta",
+      config:{
+        casos:[
+          {id:"quimica", nome:"🧪 Simular moléculas e materiais", ganho:"Exponencial em relação ao melhor método clássico para certos sistemas",
+           estado:"Pesquisa ativa, com demonstrações pequenas",
+           falta:"Máquina com correção de erro e circuitos longos; hoje só sistemas pequenos são tratáveis.",
+           porque:"A natureza é quântica: simular elétrons em computador clássico custa caro, e uma máquina quântica representa o sistema de forma natural."},
+          {id:"otimiza", nome:"🚚 Otimizar rotas, escalas e carteiras", ganho:"Ganho não estabelecido de forma geral; há propostas com vantagem limitada",
+           estado:"Experimentos e pilotos, sem vantagem prática comprovada em escala comercial",
+           falta:"Evidência reprodutível de que supera o melhor clássico no problema real, com custo contabilizado.",
+           porque:"Problemas de combinação são comuns na indústria, o que explica o interesse — mas interesse não é resultado."},
+          {id:"busca", nome:"🔎 Buscar em lista sem ordenação", ganho:"Quadrático, provado matematicamente",
+           estado:"Resultado teórico consolidado desde 1996",
+           falta:"Máquina confiável e grande o suficiente para que o ganho supere o custo de entrada e saída dos dados.",
+           porque:"O algoritmo de Grover reduz o número de consultas na proporção da raiz do esforço clássico."},
+          {id:"fatoracao", nome:"🔓 Fatorar números grandes (quebrar RSA)", ganho:"Exponencial, provado matematicamente",
+           estado:"Algoritmo consolidado desde 1994; máquina capaz ainda não existe",
+           falta:"Muitos qubits confiáveis, o que exige correção de erro em escala ainda não alcançada.",
+           porque:"O algoritmo de Shor resolve fatoração e logaritmo discreto em tempo viável numa máquina quântica grande e estável."},
+          {id:"ia", nome:"🤖 Treinar modelos grandes de inteligência artificial", ganho:"Não demonstrado de forma geral",
+           estado:"Pesquisa exploratória, sem vantagem prática estabelecida",
+           falta:"Algoritmo com vantagem clara e hardware compatível; hoje o clássico é muito mais eficiente.",
+           porque:"Há propostas e resultados parciais, mas nenhum caso amplo em que o quântico supere o clássico no treino real."}
+        ],
+        observa:[
+          "Ganho provado no papel e capacidade disponível são coisas diferentes.",
+          "Otimização e inteligência artificial aparecem muito na imprensa e pouco em resultado reprodutível.",
+          "O que falta, na maioria dos casos, é máquina confiável — não ideia de algoritmo."
+        ]
+      },
+      legenda:[
+        "Ganho exponencial = vantagem que cresce muito rápido com o tamanho · quadrático = proporcional à raiz do esforço clássico.",
+        "NISQ = máquinas atuais, com ruído e escala intermediária.",
+        "Vantagem quântica = fazer algo útil que o melhor clássico não faz em tempo razoável.",
+        "As fichas resumem o estado público do campo; nenhuma data de chegada de máquina capaz é afirmada."
+      ]
+    },
+    termosQuiz:"Simulação quântica = reproduzir moléculas e materiais · otimização combinatória = escolher a melhor combinação · ganho exponencial e quadrático = tipos de vantagem · vantagem quântica = fazer algo útil que o clássico não faz em tempo razoável · NISQ = máquinas ruidosas de escala intermediária · algoritmo híbrido = dividir entre clássico e quântico.",
+    quiz:[
+      {q:"Qual aplicação tem ganho matemático provado, mas depende de máquina que ainda não existe?",
+       alts:[
+         {t:"Fatoração de números grandes, pelo algoritmo de Shor", ok:true, fb:"O resultado é de 1994 e é consolidado. O que falta é hardware confiável em escala, não o algoritmo."},
+         {t:"Treino de modelos grandes de inteligência artificial", ok:false, fb:"Aqui não há ganho geral demonstrado nem no papel para o caso amplo."},
+         {t:"Otimização de rotas de entrega em escala comercial", ok:false, fb:"Há propostas, mas não vantagem prática comprovada e reprodutível."}
+       ]},
+      {q:"Por que simular química é apontado como aplicação natural?",
+       alts:[
+         {t:"Porque moléculas são sistemas quânticos e o clássico paga caro para representá-las", ok:true, fb:"A ideia vem de Feynman: usar natureza quântica para simular natureza quântica."},
+         {t:"Porque química não usa matemática pesada", ok:false, fb:"Usa, e muita. Justamente por isso o custo clássico cresce rápido."},
+         {t:"Porque já existe vantagem comercial comprovada em qualquer molécula", ok:false, fb:"As demonstrações são pequenas e em pesquisa; não há vantagem ampla comprovada ainda."}
+       ]},
+      {q:"O que mais limita as aplicações hoje?",
+       alts:[
+         {t:"Ruído e escala das máquinas, que exigem correção de erro ainda em desenvolvimento", ok:true, fb:"Algoritmos úteis pedem circuitos longos e confiáveis; o hardware atual não entrega isso."},
+         {t:"Falta de interesse da indústria", ok:false, fb:"Há investimento e interesse grandes. O limite é técnico."},
+         {t:"Ausência de qualquer algoritmo conhecido", ok:false, fb:"Há algoritmos consolidados para problemas específicos. O gargalo é a máquina."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=aplica%C3%A7%C3%B5es+computa%C3%A7%C3%A3o+qu%C3%A2ntica+benef%C3%ADcios+simula%C3%A7%C3%A3o+otimiza%C3%A7%C3%A3o"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=aplica%C3%A7%C3%B5es+computa%C3%A7%C3%A3o+qu%C3%A2ntica+benef%C3%ADcios+simula%C3%A7%C3%A3o+otimiza%C3%A7%C3%A3o"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=aplica%C3%A7%C3%B5es+computa%C3%A7%C3%A3o+qu%C3%A2ntica+benef%C3%ADcios+simula%C3%A7%C3%A3o+otimiza%C3%A7%C3%A3o+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Computação quântica já resolve problemas comerciais de otimização melhor que computadores comuns.", verdade:false,
+      explicacao:"Mito. Há propostas, pilotos e pesquisa ativa, mas não vantagem prática comprovada e reprodutível em escala comercial. Confundir demonstração de laboratório com resultado de produção leva a investimento errado."}
+  },
+
+  {
+    id:"aba-5", rotulo:"Riscos e pós-quântico",
+    titulo:"Desafios técnicos e riscos de segurança: o que fazer desde já",
+    missao:"Explicar decoerência e correção de erro, e dizer quais algoritmos de cifra caem, quais enfraquecem e quais resistem.",
+    narrativa:"O obstáculo técnico é manter o estado quântico vivo tempo suficiente para calcular. O obstáculo de segurança é que parte da criptografia usada hoje cai quando essa máquina existir — e o dado cifrado capturado agora pode ser guardado para ser aberto depois. Por isso a resposta não é esperar: é inventariar e migrar.",
+    mundoReal:[
+      "O NIST (instituto de padrões e tecnologia dos Estados Unidos) publicou em 2024 os primeiros padrões de criptografia pós-quântica, incluindo ML-KEM para troca de chaves e ML-DSA para assinatura.",
+      "Navegadores e serviços de grande porte já começaram a oferecer troca de chaves híbrida, combinando um método clássico com um pós-quântico, para proteger tráfego contra captura e decifração futura."
+    ],
+    ferramentas:[
+      "Inventário de onde há criptografia no sistema: certificados, chaves, bibliotecas e protocolos.",
+      "Troca de chaves híbrida e planejamento de migração com prioridade por tempo de vida do segredo."
+    ],
+    dicionario:[
+      {termo:"Decoerência", def:"Perda do estado quântico por interação com o ambiente; limita o tempo de cálculo."},
+      {termo:"Correção de erro quântico", def:"Usar muitos qubits físicos para formar um qubit lógico confiável."},
+      {termo:"Qubit físico e lógico", def:"Físico é o dispositivo real, ruidoso; lógico é o conjunto corrigido que se usa no cálculo."},
+      {termo:"Algoritmo de Shor", def:"Resolve fatoração e logaritmo discreto em tempo viável; quebra RSA e curvas elípticas."},
+      {termo:"Algoritmo de Grover", def:"Busca com ganho quadrático; reduz pela metade a força efetiva de uma chave simétrica."},
+      {termo:"Colher agora, decifrar depois", def:"Capturar tráfego cifrado hoje e guardá-lo para abrir quando houver máquina capaz."},
+      {termo:"Criptografia pós-quântica", def:"Métodos clássicos resistentes a ataque quântico, padronizados pelo NIST."},
+      {termo:"ML-KEM e ML-DSA", def:"Padrões do NIST para troca de chaves e para assinatura, respectivamente."},
+      {termo:"Agilidade criptográfica", def:"Capacidade de trocar algoritmo sem reescrever o sistema inteiro."}
+    ],
+    conceitos:[
+      {titulo:"O que cai, o que enfraquece e o que resiste",
+       texto:"Shor quebra a matemática de RSA, Diffie-Hellman e curvas elípticas: esses caem. Grover reduz pela metade a força efetiva de chave simétrica. Em palavras: uma chave de 256 bits passa a oferecer resistência parecida com a de 128 bits contra busca quântica — ainda confortável. Funções de resumo também perdem força, mas menos. Métodos pós-quânticos são desenhados para resistir.",
+       analogia:"💡 Fechadura: algumas têm a chave-mestra descoberta por um novo método; outras só ficam mais fáceis de forçar; e há fechaduras de outro tipo, imunes ao método novo.",
+       exemploReal:"É por isso que a recomendação prática é dobrar tamanho de chave simétrica onde couber e migrar troca de chaves e assinatura para métodos pós-quânticos."},
+      {titulo:"O risco é hoje, mesmo com a máquina longe",
+       texto:"Segredo com vida longa — dado pessoal, prontuário, segredo industrial — pode ser capturado cifrado agora e aberto quando a máquina existir. Quem tem dado que precisa ficar protegido por décadas precisa migrar antes, não depois. E migração leva anos: inventário, testes, troca de bibliotecas e de certificados.",
+       analogia:"💡 Cofre que só será aberto no futuro: trocar a fechadura depois de o ladrão já ter levado o cofre não adianta.",
+       exemploReal:"A publicação dos padrões do NIST em 2024 e a adoção de troca híbrida em navegadores são resposta exatamente a esse cenário de captura antecipada."}
+    ],
+    roteiroDemo:{
+      passo0:"Antes de clicar, preveja: uma chave simétrica de 256 bits fica inutilizável com computador quântico, como o RSA?",
+      passos:[
+        {acao:"Escolha RSA e leia o impacto.", ve:"O quadro mostra quebra pela matemática de Shor.", significa:"Não é questão de tamanho de chave: é o problema matemático que cai."},
+        {acao:"Troque para chave simétrica de 256 bits.", ve:"O impacto é redução de força, não quebra.", significa:"Grover dá ganho quadrático; dobrar o tamanho compensa."},
+        {acao:"Ligue colher agora e depois a migração pós-quântica.", ve:"O risco e a ação mudam.", significa:"O prazo para agir depende da vida útil do segredo, não da data da máquina."}
+      ]
+    },
+    demo:{
+      tipo:"risco", titulo:"Impacto por algoritmo e o cálculo de qubits confiáveis",
+      config:{
+        alvos:[
+          {id:"rsa", nome:"RSA (troca de chaves e assinatura)", impacto:"cai",
+           texto:"A fatoração, que é a base da segurança do RSA, é resolvida em tempo viável pelo algoritmo de Shor. Aumentar a chave não salva: o problema matemático é que deixa de ser difícil."},
+          {id:"ecc", nome:"Curvas elípticas e Diffie-Hellman", impacto:"cai",
+           texto:"Dependem de logaritmo discreto, também resolvido por Shor. Mesma consequência do RSA: é preciso trocar de método, não de tamanho."},
+          {id:"aes128", nome:"Chave simétrica de 128 bits", impacto:"enfraquece",
+           texto:"Grover reduz a força efetiva para cerca de 64 bits contra busca quântica. Recomenda-se migrar para 256 bits onde houver exposição de longo prazo."},
+          {id:"aes256", nome:"Chave simétrica de 256 bits", impacto:"resiste",
+           texto:"Com Grover, a força efetiva fica em torno de 128 bits, ainda considerada confortável. É por isso que a recomendação é dobrar o tamanho, não abandonar a cifra simétrica."},
+          {id:"hash", nome:"Função de resumo de 256 bits", impacto:"enfraquece",
+           texto:"A resistência a colisão e a busca perdem força com ganho quadrático, mas o tamanho de 256 bits segue adequado na prática."},
+          {id:"pq", nome:"Método pós-quântico padronizado (ML-KEM ou ML-DSA)", impacto:"resiste",
+           texto:"Desenhado sobre problemas para os quais não se conhece algoritmo quântico eficiente. É o destino da migração de troca de chaves e assinatura."}
+        ],
+        observa:[
+          "Troca de chaves e assinatura caem; cifra simétrica e resumo enfraquecem; pós-quântico resiste.",
+          "Qubits físicos não são qubits confiáveis: a razão de sobrecarga é o número que importa.",
+          "O risco de captura antecipada existe hoje, mesmo sem máquina capaz."
+        ]
+      },
+      legenda:[
+        "Qubits lógicos ≈ qubits físicos ÷ sobrecarga de correção de erro. Em palavras: quantos qubits confiáveis sobram depois de gastar físicos para corrigir erros.",
+        "A sobrecarga real depende da taxa de erro do dispositivo; o valor desta demo é ajustável apenas para exercício.",
+        "Grover: força efetiva ≈ metade dos bits da chave simétrica. Em palavras: 256 bits viram cerca de 128 bits de resistência.",
+        "Nenhuma data de chegada de máquina capaz é afirmada nesta página."
+      ]
+    },
+    termosQuiz:"Decoerência = perda do estado por interação com o ambiente · correção de erro = muitos físicos para um lógico confiável · Shor = quebra RSA e curvas elípticas · Grover = reduz pela metade a força da chave simétrica · colher agora decifrar depois = capturar hoje para abrir no futuro · pós-quântica = métodos clássicos resistentes · ML-KEM e ML-DSA = padrões do NIST · agilidade criptográfica = poder trocar algoritmo sem reescrever tudo.",
+    quiz:[
+      {q:"Qual conjunto de algoritmos é quebrado pelo algoritmo de Shor?",
+       alts:[
+         {t:"RSA, Diffie-Hellman e curvas elípticas", ok:true, fb:"Todos dependem de fatoração ou logaritmo discreto, problemas que Shor resolve em tempo viável."},
+         {t:"Cifras simétricas de 256 bits", ok:false, fb:"Essas apenas enfraquecem com Grover, e continuam adequadas com o tamanho atual."},
+         {t:"Métodos pós-quânticos padronizados", ok:false, fb:"Foram desenhados sobre problemas sem algoritmo quântico eficiente conhecido."}
+       ]},
+      {q:"O que Grover faz com uma chave simétrica de 256 bits?",
+       alts:[
+         {t:"Reduz a força efetiva para cerca de 128 bits", ok:true, fb:"Ganho quadrático: a resistência cai à metade em bits, o que ainda é considerado confortável."},
+         {t:"Quebra a chave imediatamente, como Shor faz com RSA", ok:false, fb:"Grover não quebra a matemática da cifra; ele acelera a busca. A diferença é fundamental."},
+         {t:"Não tem efeito nenhum", ok:false, fb:"Tem efeito, e é por isso que se recomenda dobrar tamanhos de chave em exposição de longo prazo."}
+       ]},
+      {q:"Por que agir agora se a máquina capaz ainda não existe?",
+       alts:[
+         {t:"Porque tráfego capturado hoje pode ser decifrado depois, e a migração leva anos", ok:true, fb:"Segredo de vida longa já está em risco. Inventário, testes e troca de certificados não se fazem em uma semana."},
+         {t:"Porque a máquina capaz já está disponível comercialmente", ok:false, fb:"Não está. O argumento é a captura antecipada e o tempo de migração, não a disponibilidade atual."},
+         {t:"Porque a criptografia atual já parou de funcionar", ok:false, fb:"Continua funcionando contra ataque clássico. O risco é futuro sobre dado capturado hoje."}
+       ]}
+    ],
+    aprofundar:[
+      {rotulo:"🔎 Busca no Google (português)", url:"https://www.google.com/search?hl=pt-BR&q=criptografia+p%C3%B3s-qu%C3%A2ntica+nist+shor+grover+decoer%C3%AAncia+riscos"},
+      {rotulo:"🎓 Pesquisa científica (Google Scholar, português)", url:"https://scholar.google.com/scholar?hl=pt-BR&q=criptografia+p%C3%B3s-qu%C3%A2ntica+nist+shor+grover+decoer%C3%AAncia+riscos"},
+      {rotulo:"🎬 Vídeos-aula no YouTube (busca em português)", url:"https://www.youtube.com/results?search_query=criptografia+p%C3%B3s-qu%C3%A2ntica+nist+shor+grover+decoer%C3%AAncia+riscos+aula"}
+    ],
+    mitoOuVerdade:{afirmacao:"Como o computador quântico capaz não existe, não há nada a fazer agora.", verdade:false,
+      explicacao:"Mito. Tráfego cifrado pode ser capturado hoje e aberto quando a máquina existir, e a migração de troca de chaves e assinatura leva anos. O prazo para agir depende da vida útil do segredo, não da data de chegada do hardware."}
+  }
+  ],
+  revisao:{
+    mapa:[
+      "1. Segurança na nuvem — o que muda de lado e o que nunca muda; cifra, permissão e cadeia de suprimento são camadas distintas (termos na cola rápida).",
+      "2. Sistemas distribuídos — superfície cresce com o número de peças; projeta-se o alcance, não a entrada perfeita (a conta está na cola rápida).",
+      "3. Princípios quânticos — qubit, superposição, emaranhamento e interferência; medir devolve um valor só.",
+      "4. Aplicações e ganhos — separar resultado provado, pesquisa ativa e promessa sem comprovação.",
+      "5. Riscos e pós-quântico — o que cai, o que enfraquece e o que resiste; agir pelo tempo de vida do segredo (na cola rápida).",
+      "Fio condutor: em nuvem e em sistema distribuído, protege-se identidade e alcance; na fronteira quântica, protege-se o segredo antes de a fechadura antiga ser aberta."
+    ],
+    cola:[
+      {termo:"Responsabilidade compartilhada", linha:"Provedor cuida da estrutura; cliente de identidade, permissões e dados."},
+      {termo:"Multilocação", linha:"Vários clientes na mesma infraestrutura, isolados por software."},
+      {termo:"Identidade como perímetro", linha:"A fronteira é quem pode o quê, não o cabo da rede."},
+      {termo:"Cifrar em repouso", linha:"Embaralhar o dado gravado."},
+      {termo:"Cofre de chaves (KMS)", linha:"Chaves separadas dos dados, com registro de uso."},
+      {termo:"Computação confidencial", linha:"Proteger o dado mesmo enquanto é processado."},
+      {termo:"Cadeia de suprimento", linha:"O que vem de fora e entra no seu sistema."},
+      {termo:"Superfície de ataque", linha:"Soma dos pontos por onde se pode tentar entrar."},
+      {termo:"Conta das conversas", linha:"n × (n − 1) ÷ 2. Em palavras: uma ligação para cada par."},
+      {termo:"Raio de alcance", linha:"Quantas peças uma comprometida alcança."},
+      {termo:"mTLS", linha:"Conexão cifrada com verificação dos dois lados."},
+      {termo:"Confiança zero", linha:"Verificar identidade e contexto a cada acesso."},
+      {termo:"Segmentação e menor privilégio", linha:"Separar para conter; dar só o necessário."},
+      {termo:"Qubit", linha:"Unidade quântica que pode estar em superposição."},
+      {termo:"Superposição", linha:"Combinação com pesos, definida só ao medir."},
+      {termo:"Emaranhamento", linha:"Correlação entre qubits que o clássico não produz."},
+      {termo:"Interferência", linha:"Somar e cancelar pesos para reforçar a resposta certa."},
+      {termo:"Medição", linha:"Ler e devolver um valor clássico, destruindo a superposição."},
+      {termo:"Hadamard e CNOT", linha:"Porta que cria superposição; porta que emaranha."},
+      {termo:"Amplitude", linha:"Peso cuja elevação ao quadrado dá a probabilidade."},
+      {termo:"Simulação quântica", linha:"Reproduzir moléculas e materiais com máquina quântica."},
+      {termo:"Ganho exponencial e quadrático", linha:"Vantagem que explode com o tamanho; e proporcional à raiz."},
+      {termo:"Vantagem quântica", linha:"Fazer algo útil que o clássico não faz em tempo razoável."},
+      {termo:"NISQ", linha:"Máquinas atuais: escala intermediária e com ruído."},
+      {termo:"Decoerência", linha:"Perda do estado quântico por interação com o ambiente."},
+      {termo:"Qubit físico e lógico", linha:"Dispositivo ruidoso; e conjunto corrigido usado no cálculo."},
+      {termo:"Conta dos qubits", linha:"Lógicos ≈ físicos ÷ sobrecarga de correção."},
+      {termo:"Shor", linha:"Quebra RSA, Diffie-Hellman e curvas elípticas."},
+      {termo:"Grover", linha:"Reduz pela metade a força efetiva da chave simétrica."},
+      {termo:"Colher agora, decifrar depois", linha:"Capturar cifrado hoje para abrir no futuro."},
+      {termo:"Pós-quântica, ML-KEM e ML-DSA", linha:"Métodos resistentes; padrões do NIST para troca de chaves e assinatura."},
+      {termo:"Agilidade criptográfica", linha:"Poder trocar algoritmo sem reescrever o sistema."}
+    ],
+    desafio:"🐉 CHEFÃO — Uma empresa de saúde guarda prontuários por vinte anos, roda vinte serviços em nuvem e recebeu da direção a pergunta sobre computação quântica. Entregue uma frase por item: (1) na nuvem, o que é do provedor e o que continua da empresa, e por que pasta pública cifrada continua vazando (na cola rápida); (2) quantas conversas existem entre vinte serviços e quais dois controles mais reduzem o alcance de uma peça comprometida (a conta está na cola rápida); (3) explique superposição e emaranhamento sem dizer que a máquina lê todas as respostas (na cola rápida); (4) separe as aplicações quânticas em resultado provado, pesquisa ativa e promessa sem comprovação (na cola rápida); (5) diga quais algoritmos da empresa caem, quais enfraquecem e quais resistem, e o que fazer com a chave simétrica (na cola rápida); (6) justifique por que a migração começa agora, mesmo sem máquina capaz, e qual o primeiro passo prático (na cola rápida). Cite um caso real análogo em cada item pertinente: vazamentos de pastas públicas em armazenamento de objetos, o caso da SolarWinds (empresa de monitoramento cujo processo de publicação foi comprometido), o chip Willow do Google, os chips de mais de mil qubits da IBM ou os padrões pós-quânticos publicados pelo NIST em 2024."
+  }
+};
+
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+var num=function(n){return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3});};
+var ABAS=AULA_DADOS.abas;
+var IDS=ABAS.map(function(a){return a.id;}).concat(['revisao']);
+var acertos={},selos=[],xpTotal=0,toastT=null;
+ABAS.forEach(function(a){acertos[a.id]=[false,false,false];});
+var TOTAL=ABAS.length*3;
+
+function embaralhar(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;if(toastT){clearTimeout(toastT);}toastT=setTimeout(function(){t.hidden=true;},1900);}
+function xp(n){xpTotal+=n;$('xp').textContent=num(xpTotal);toast('+'+n+' XP');}
+
+/* ---------- RENDER ---------- */
+function painelAba(aba,i){
+  var cfg=aba.demo,passos=aba.roteiroDemo.passos,h='';
+  h+='<section class="painel" id="'+aba.id+'" role="tabpanel" aria-labelledby="tab-'+aba.id+'" tabindex="0" hidden>';
+  h+='<h2>'+(i+1)+'. '+esc(aba.titulo)+'</h2>';
+  h+='<div class="missao"><strong>🎯 Missão:</strong> '+esc(aba.missao)+'</div>';
+  h+='<p>'+esc(aba.narrativa)+'</p>';
+  h+='<div class="dupla"><div class="cartao real"><h3>🌍 No mundo real</h3><ul>'+aba.mundoReal.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+  h+='<div class="cartao ferr"><h3>🧰 Ferramentas e fontes</h3><ul>'+aba.ferramentas.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div></div>';
+  h+='<section class="demo"><h3>🧪 Demo: '+esc(cfg.titulo)+'</h3>';
+  h+='<div class="prever">🔮 '+esc(aba.roteiroDemo.passo0)+'</div>';
+  h+='<div class="instrucoes"><h4>📋 INSTRUÇÕES PASSO A PASSO</h4><ol>'+passos.map(function(p){return '<li>'+esc(p.acao)+'</li>';}).join('')+'</ol></div>';
+  if(cfg.legenda){h+='<div class="legenda"><strong>🔑 Legenda:</strong><ul>'+cfg.legenda.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';}
+  h+='<div class="palco" id="palco-'+aba.id+'"></div>';
+  h+='<div><button class="btn" type="button" id="reset-'+aba.id+'">🔄 Reiniciar demo</button></div>';
+  h+='<div class="log" id="log-'+aba.id+'" aria-live="polite" aria-label="Resultado da demo"></div>';
+  h+='<details class="roteiro"><summary>🎤 Roteiro do apresentador</summary><p><strong>Passo 0:</strong> '+esc(aba.roteiroDemo.passo0)+'</p><ol>'+passos.map(function(p){return '<li><strong>'+esc(p.acao)+'</strong><br>Você vê: '+esc(p.ve)+'<br>Significa: '+esc(p.significa)+'</li>';}).join('')+'</ol></details></section>';
+  h+='<section class="quiz"><h3>🧠 Quiz da aba</h3><div class="termos">🔑 <strong>Termos deste quiz:</strong> '+esc(aba.termosQuiz)+'</div>';
+  aba.quiz.forEach(function(q,qi){
+    var alts=embaralhar(q.alts.slice());
+    h+='<div class="pergunta" data-aba="'+aba.id+'" data-q="'+qi+'"><p class="enun"><strong>'+(qi+1)+')</strong> '+esc(q.q)+'</p><div class="alts">';
+    alts.forEach(function(a){h+='<button type="button" class="alt" data-ok="'+(a.ok?'1':'0')+'" data-fb="'+esc(a.fb)+'">'+esc(a.t)+'</button>';});
+    h+='</div><div class="fb" aria-live="polite"></div></div>';
+  });
+  h+='</section>';
+  h+='<details class="aprof dicio"><summary>📖 Mini-dicionário desta aba</summary><dl>'+aba.dicionario.map(function(d){return '<dt>'+esc(d.termo)+'</dt><dd>'+esc(d.def)+'</dd>';}).join('')+'</dl></details>';
+  h+='<details class="aprof conceitos"><summary>🧩 Conceitos longos (para ler em casa)</summary>'+aba.conceitos.map(function(c){return '<div class="conceito"><h4>'+esc(c.titulo)+'</h4><p>'+esc(c.texto)+'</p><p class="analogia">'+esc(c.analogia)+'</p><p><strong>Exemplo real:</strong> '+esc(c.exemploReal)+'</p></div>';}).join('')+'</details>';
+  h+='<details class="aprof mito"><summary>🤔 Mito ou verdade?</summary><p><strong>'+esc(aba.mitoOuVerdade.afirmacao)+'</strong></p><p>🔮 Antes de clicar, preveja: isso é mito ou verdade?</p><button type="button" class="btn mito-btn" data-aba="'+aba.id+'">🔍 Conferir resposta</button><div class="fb" aria-live="polite"></div></details>';
+  h+='<details class="aprof buscas"><summary>🔎 Aprofundar: 3 buscas em português</summary><ul class="links">'+aba.aprofundar.map(function(l){return '<li><a href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.rotulo)+'</a></li>';}).join('')+'</ul><p class="nota">Estes três links são os únicos que precisam de internet. Toda a aula funciona offline.</p></details>';
+  h+='</section>';
+  return h;
+}
+function painelRevisao(){
+  var r=AULA_DADOS.revisao,h='';
+  h+='<section class="painel" id="revisao" role="tabpanel" aria-labelledby="tab-revisao" tabindex="0" hidden>';
+  h+='<h2>🗺️ Revisão da aula</h2>';
+  h+='<div class="cartao"><h3>🗺️ Mapa da aula</h3><ol class="mapa">'+r.mapa.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol></div>';
+  h+='<div class="cartao"><h3>🧾 Cola rápida (o glossário da revisão)</h3><table class="cola"><thead><tr><th>Termo</th><th>Em linguagem plana</th></tr></thead><tbody>'+r.cola.map(function(c){return '<tr><td><strong>'+esc(c.termo)+'</strong></td><td>'+esc(c.linha)+'</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<div class="chefao"><h3>🐉 Chefão</h3><p>'+esc(r.desafio)+'</p><p><label for="resp-chefao"><strong>Sua resposta (uma frase por item):</strong></label></p><textarea id="resp-chefao" rows="8" placeholder="Escreva aqui seus seis itens..."></textarea><button type="button" class="btn" id="btn-chefao">✔ Concluí o Chefão</button><div class="fb" id="fb-chefao" aria-live="polite"></div></div>';
+  h+='</section>';
+  return h;
+}
+function renderAbas(){
+  var tabs='',pans='';
+  ABAS.forEach(function(aba,i){
+    tabs+='<button type="button" class="aba" role="tab" id="tab-'+aba.id+'" aria-controls="'+aba.id+'" aria-selected="false" tabindex="-1" data-alvo="'+aba.id+'"><span class="num">'+(i+1)+'</span>'+esc(aba.rotulo)+'</button>';
+    pans+=painelAba(aba,i);
+  });
+  tabs+='<button type="button" class="aba" role="tab" id="tab-revisao" aria-controls="revisao" aria-selected="false" tabindex="-1" data-alvo="revisao">🗺️ Revisão</button>';
+  pans+=painelRevisao();
+  $('faixa').innerHTML=tabs;
+  $('paineis').innerHTML=pans;
+}
+
+/* ---------- NAVEGAÇÃO ---------- */
+function ativar(id,mudaHash){
+  if(IDS.indexOf(id)<0){id=ABAS[0].id;}
+  var bs=document.querySelectorAll('.aba'),i;
+  for(i=0;i<bs.length;i++){
+    var on=bs[i].getAttribute('data-alvo')===id;
+    bs[i].setAttribute('aria-selected',on?'true':'false');
+    bs[i].tabIndex=on?0:-1;
+    bs[i].classList.toggle('ativa',on);
+  }
+  var ps=document.querySelectorAll('.painel');
+  for(i=0;i<ps.length;i++){
+    var ativo=ps[i].id===id;
+    ps[i].classList.toggle('ativo',ativo);
+    ps[i].hidden=!ativo;
+  }
+  if(mudaHash&&location.hash!=='#'+id){location.hash=id;}
+  var b=$('tab-'+id);
+  if(b&&b.scrollIntoView){b.scrollIntoView({block:'nearest',inline:'center'});}
+}
+function vizinho(p){
+  var k=IDS.indexOf(location.hash.replace('#',''));
+  if(k<0){k=0;}
+  var n=(k+p+IDS.length)%IDS.length;
+  ativar(IDS[n],true);
+  var b=$('tab-'+IDS[n]);if(b){b.focus();}
+}
+
+/* ---------- QUIZ ---------- */
+function responderQuiz(btn){
+  var p=btn.closest('.pergunta');
+  if(!p||p.dataset.travada==='1'||btn.disabled){return;}
+  var fb=p.querySelector('.fb');
+  if(btn.dataset.ok==='1'){
+    btn.classList.add('certa');
+    btn.appendChild(document.createTextNode(' ✓'));
+    p.dataset.travada='1';
+    var ts=p.querySelectorAll('.alt');
+    for(var i=0;i<ts.length;i++){ts[i].disabled=true;}
+    fb.className='fb ok';
+    fb.innerHTML='✅ <strong>Por que esta está certa:</strong> '+esc(btn.dataset.fb);
+    xp(p.dataset.errou==='1'?5:10);
+    acertos[p.dataset.aba][Number(p.dataset.q)]=true;
+    progresso();
+  }else{
+    btn.classList.add('errada');
+    btn.appendChild(document.createTextNode(' ✗'));
+    btn.disabled=true;
+    p.dataset.errou='1';
+    fb.className='fb erro';
+    fb.innerHTML='❌ <strong>Por que esta está errada:</strong> '+esc(btn.dataset.fb)+'<br><em>As outras alternativas continuam liberadas: tente de novo.</em>';
+  }
+}
+function abrirMito(btn){
+  var aba=null,i;
+  for(i=0;i<ABAS.length;i++){if(ABAS[i].id===btn.dataset.aba){aba=ABAS[i];}}
+  if(!aba){return;}
+  var box=btn.parentNode.querySelector('.fb'),m=aba.mitoOuVerdade;
+  box.className='fb ok';
+  box.innerHTML=(m.verdade?'✅ <strong>Verdade.</strong> ':'🚫 <strong>Mito.</strong> ')+esc(m.explicacao);
+  btn.disabled=true;
+}
+function chefao(){
+  var txt=$('resp-chefao').value.trim(),fb=$('fb-chefao');
+  if(txt.length<40){
+    fb.className='fb erro';
+    fb.innerHTML='❌ <strong>Ainda não:</strong> escreva ao menos uma frase para cada um dos seis itens. Use a cola rápida logo acima para conferir os termos.';
+    return;
+  }
+  fb.className='fb ok';
+  fb.innerHTML='✅ <strong>Chefão registrado.</strong> Confira com a cola rápida: cada item precisa trazer o critério, a conta quando houver e um caso real. Leve este texto para a discussão em sala.';
+  addSelo('🐉 Chefão enfrentado');
+}
+function addSelo(s){
+  if(selos.indexOf(s)>=0){return;}
+  selos.push(s);
+  $('selos').innerHTML=selos.map(function(x){return '<span class="selo">'+esc(x)+'</span>';}).join('');
+  toast('🏅 Novo selo: '+s);
+}
+function progresso(){
+  var feitos=0,i,j;
+  for(i=0;i<ABAS.length;i++){
+    var a=ABAS[i],c=0;
+    for(j=0;j<3;j++){if(acertos[a.id][j]){c++;feitos++;}}
+    if(c===3){addSelo('🏅 '+a.rotulo);}
+  }
+  $('progTexto').textContent='Progresso: '+num(feitos)+' de '+num(TOTAL)+' perguntas';
+  $('progBarra').style.width=(feitos/TOTAL*100)+'%';
+  var tudo=true;
+  for(i=0;i<ABAS.length;i++){
+    if(!(acertos[ABAS[i].id][0]&&acertos[ABAS[i].id][1]&&acertos[ABAS[i].id][2])){tudo=false;}
+  }
+  if(tudo){addSelo('🏁 Trilha de sala completa');}
+}
+
+/* ---------- DEMOS ---------- */
+function novoEstado(aba){
+  var cfg=aba.demo.config,i;
+  switch(aba.demo.tipo){
+    case 'cenario': return {r:0,errou:false,feita:false,erradas:[],historico:[],fim:false};
+    case 'distribuido':
+      var c={};
+      for(i=0;i<cfg.controles.length;i++){c[cfg.controles[i].id]=cfg.controles[i].inicial;}
+      return {n:10,ctrl:c};
+    case 'circuito': return {portas:[],colapsado:null,conta:[0,0,0,0],amostras:0};
+    case 'aplicacoes': return {caso:'quimica'};
+    case 'risco': return {alvo:'rsa',colher:false,migrou:false,fisicos:1000,sobrecarga:1000};
+  }
+  return {};
+}
+function logar(ctx,tipo,titulo,texto){
+  var d=document.createElement('div');
+  d.className='msg '+tipo;
+  d.innerHTML='<strong>'+esc(titulo)+'</strong> '+esc(texto);
+  ctx.log.appendChild(d);
+  while(ctx.log.children.length>14){ctx.log.removeChild(ctx.log.firstChild);}
+  ctx.log.scrollTop=ctx.log.scrollHeight;
+}
+function tog(act,id,nome,on){
+  return '<button type="button" class="btn tog'+(on?' on':'')+'" data-act="'+act+'" data-arg="'+id+'" aria-pressed="'+(on?'true':'false')+'">'+(on?'✅ ':'⬜ ')+esc(nome)+'</button>';
+}
+function guia(cfg){
+  if(!cfg.observa){return '';}
+  return '<div class="observa"><strong>👀 O que observar:</strong><ul>'+cfg.observa.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+}
+function slider(id,chave,texto,valor,min,max,passo){
+  return '<label class="rotulo-slider" for="'+id+'">'+esc(texto)+' <span id="val-'+id+'">'+num(valor)+'</span></label>'+
+         '<input type="range" id="'+id+'" data-slider="'+chave+'" min="'+min+'" max="'+max+'" step="'+passo+'" value="'+valor+'">';
+}
+/* --- aba 1 --- */
+function pintaCenario(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='';
+  st.historico.forEach(function(it){h+='<div class="msg ok">✅ <strong>'+esc(it.s)+'</strong><br>Resposta registrada: '+esc(it.e)+'</div>';});
+  if(st.fim){return h+'<div class="msg ok">🏁 '+esc(cfg.resumo)+'</div>';}
+  var r=cfg.rodadas[st.r];
+  h+='<p><strong>Situação '+(st.r+1)+' de '+cfg.rodadas.length+':</strong> '+esc(r.situacao)+'</p>';
+  h+='<p><strong>'+esc(r.pergunta)+'</strong></p><div class="alts">';
+  r.opcoes.forEach(function(o,i){
+    var usada=st.erradas.indexOf(i)>=0,cl='alt',sf='';
+    if(usada){cl+=' errada';sf=' ✗';}
+    if(st.feita&&o.ok){cl+=' certa';sf=' ✓';}
+    h+='<button type="button" class="'+cl+'" data-act="responder" data-arg="'+i+'" data-fb="'+esc(o.fb)+'"'+((usada||st.feita)?' disabled':'')+'>'+esc(o.t)+sf+'</button>';
+  });
+  h+='</div>';
+  if(st.feita){h+='<button type="button" class="btn" data-act="proxima">Próxima situação ▶</button>';}
+  return h;
+}
+/* --- aba 2 --- */
+function saidaDistribuido(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='',prot=0;
+  cfg.controles.forEach(function(c){if(st.ctrl[c.id]){prot+=c.peso;}});
+  var conversas=st.n*(st.n-1)/2;
+  var alcance=st.n-1;
+  if(st.ctrl.privilegio){alcance=Math.max(1,Math.round(alcance*0.4));}
+  if(st.ctrl.segmenta){alcance=Math.max(1,Math.round(alcance*0.3));}
+  h+='<div class="grade"><div class="metrica"><b>'+num(conversas)+'</b>Conversas possíveis</div>';
+  h+='<div class="metrica"><b>'+num(alcance)+'</b>Serviços alcançados por um comprometido</div>';
+  h+='<div class="metrica"><b>'+num(prot)+'%</b>Contenção aplicada (modelo)</div></div>';
+  h+='<p><strong>As contas:</strong> conversas = '+num(st.n)+' × ('+num(st.n)+' − 1) ÷ 2 = '+num(conversas)+'. Sem contenção, uma peça comprometida alcança as outras '+num(st.n-1)+'.</p>';
+  if(!st.ctrl.mtls){
+    h+='<div class="msg erro"><strong>Sem identidade entre serviços:</strong> qualquer peça que consiga chegar à rede pode se passar por outra. Estar dentro não é credencial.</div>';
+  }else{
+    h+='<div class="msg ok"><strong>Identidade e cifra entre serviços:</strong> cada conversa prova quem está dos dois lados, e o conteúdo não fica legível no caminho.</div>';
+  }
+  if(!st.ctrl.privilegio||!st.ctrl.segmenta){
+    h+='<div class="msg erro"><strong>Contenção incompleta:</strong> sem menor privilégio e segmentação, uma entrada vale o sistema inteiro. É o prédio com todas as portas internas destrancadas.</div>';
+  }else{
+    h+='<div class="msg ok"><strong>Contenção aplicada:</strong> o alcance cai mesmo mantendo o mesmo número de serviços — é o compartimento estanque do navio.</div>';
+  }
+  if(!st.ctrl.registro){
+    h+='<div class="msg erro"><strong>Registro só local:</strong> quem compromete uma peça pode apagar a própria trilha, e o caminho percorrido fica irreconstruível.</div>';
+  }else{
+    h+='<div class="msg info"><strong>Registro fora do sistema:</strong> a trilha sobrevive à peça comprometida e permite reconstruir o percurso.</div>';
+  }
+  return h+guia(cfg);
+}
+function pintaDistribuido(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='';
+  h+=slider('ns-'+ctx.aba.id,'n','Número de serviços:',st.n,2,30,1);
+  h+='<p><strong>Controles:</strong></p><p>';
+  cfg.controles.forEach(function(c){h+=tog('ctrl',c.id,c.nome,st.ctrl[c.id]);});
+  h+='</p><div id="saida-'+ctx.aba.id+'">'+saidaDistribuido(ctx)+'</div>';
+  return h;
+}
+/* --- aba 3: circuito quântico de 2 qubits --- */
+function hadamard(estado,q){
+  var bit=(q===0)?1:2;
+  var saida=estado.slice();
+  for(var i=0;i<4;i++){
+    if((i&bit)===0){
+      var j=i|bit,a=estado[i],b=estado[j];
+      saida[i]=(a+b)*Math.SQRT1_2;
+      saida[j]=(a-b)*Math.SQRT1_2;
+    }
+  }
+  return saida;
+}
+function cnot(estado){
+  var saida=estado.slice();
+  var t=saida[1];saida[1]=saida[3];saida[3]=t;
+  return saida;
+}
+function preparar(portas){
+  var s=[1,0,0,0];
+  for(var i=0;i<portas.length;i++){
+    var g=portas[i];
+    if(g==='h0'){s=hadamard(s,0);}
+    else if(g==='h1'){s=hadamard(s,1);}
+    else{s=cnot(s);}
+  }
+  return s;
+}
+function sortear(estado){
+  var r=Math.random(),ac=0;
+  for(var i=0;i<4;i++){
+    ac+=estado[i]*estado[i];
+    if(r<=ac){return i;}
+  }
+  return 3;
+}
+function pintaCircuito(ctx){
+  var st=ctx.st,h='';
+  var estado=preparar(st.portas);
+  var rotulos=['|00>','|01>','|10>','|11>'];
+  h+='<p><strong>Portas (na ordem em que forem clicadas):</strong> ';
+  h+='<button type="button" class="btn" data-act="porta" data-arg="h0">H no qubit 0</button>';
+  h+='<button type="button" class="btn" data-act="porta" data-arg="h1">H no qubit 1</button>';
+  h+='<button type="button" class="btn" data-act="porta" data-arg="cnot">CNOT (controle 0, alvo 1)</button></p>';
+  h+='<p class="nota">Circuito atual: '+esc(st.portas.length?st.portas.join(' → '):'vazio — estado inicial |00>')+'</p>';
+  h+='<p><button type="button" class="btn tog" data-act="medir1">📏 Medir 1 vez</button>';
+  h+='<button type="button" class="btn tog" data-act="medir100">📊 Medir 100 vezes (preparando de novo a cada vez)</button></p>';
+  h+='<table><thead><tr><th>Saída</th><th>Amplitude</th><th>Probabilidade</th></tr></thead><tbody>';
+  for(var i=0;i<4;i++){
+    var amp=(st.colapsado!==null)?(st.colapsado===i?1:0):estado[i];
+    h+='<tr><td>'+esc(rotulos[i])+'</td><td>'+num(amp)+'</td><td>'+num(amp*amp*100)+'%</td></tr>';
+  }
+  h+='</tbody></table>';
+  if(st.colapsado!==null){
+    h+='<div class="msg info"><strong>Medição única:</strong> saiu '+esc(rotulos[st.colapsado])+'. A superposição foi destruída: o estado agora é esse valor clássico. Aplicar uma nova porta volta a preparar o circuito do começo.</div>';
+  }
+  if(st.amostras>0){
+    h+='<h4>📊 Histograma acumulado ('+num(st.amostras)+' medições):</h4>';
+    for(var k=0;k<4;k++){
+      var pct=st.conta[k]/st.amostras*100;
+      h+='<div class="no'+(st.conta[k]===0?'':' ok')+'"><strong>'+esc(rotulos[k])+'</strong> — '+num(st.conta[k])+' vezes ('+num(pct)+'%)<div class="barra"><i style="width:'+pct+'%"></i></div></div>';
+    }
+    var emaranhado=(st.conta[1]===0&&st.conta[2]===0&&(st.conta[0]>0||st.conta[3]>0));
+    if(emaranhado&&st.amostras>=50){
+      h+='<div class="msg ok"><strong>Correlação de emaranhamento:</strong> as saídas com bits diferentes nunca apareceram. Medir um qubit restringe o resultado do outro — mas cada resultado isolado continua aleatório, e nada é transmitido mais rápido que a luz.</div>';
+    }
+  }
+  return h+guia(ctx.aba.demo.config);
+}
+/* --- aba 4 --- */
+function pintaAplicacoes(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='',c=null;
+  h+='<p><strong>Aplicação:</strong></p><p>';
+  cfg.casos.forEach(function(x){
+    h+='<button type="button" class="btn tog peq'+(st.caso===x.id?' on':'')+'" data-act="caso" data-arg="'+x.id+'">'+esc(x.nome)+'</button>';
+  });
+  h+='</p>';
+  cfg.casos.forEach(function(x){if(x.id===st.caso){c=x;}});
+  if(!c){c=cfg.casos[0];}
+  h+='<div class="no"><strong>📈 Tipo de ganho:</strong> '+esc(c.ganho)+'</div>';
+  h+='<div class="no destaque"><strong>🔬 Estado atual:</strong> '+esc(c.estado)+'</div>';
+  h+='<div class="no erro"><strong>🧱 O que falta:</strong> '+esc(c.falta)+'</div>';
+  h+='<div class="msg info"><strong>Por que interessa:</strong> '+esc(c.porque)+'</div>';
+  h+='<div class="no ok"><strong>Critério de leitura:</strong> resultado matemático provado, pesquisa ativa com demonstração pequena e promessa sem comprovação são três degraus diferentes. Investimento e manchete costumam misturar os três.</div>';
+  return h+guia(cfg);
+}
+/* --- aba 5 --- */
+function saidaRisco(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='',a=null;
+  cfg.alvos.forEach(function(x){if(x.id===st.alvo){a=x;}});
+  if(!a){a=cfg.alvos[0];}
+  var logicos=Math.floor(st.fisicos/st.sobrecarga);
+  h+='<div class="grade"><div class="metrica"><b>'+num(st.fisicos)+'</b>Qubits físicos</div>';
+  h+='<div class="metrica"><b>'+num(logicos)+'</b>Qubits lógicos estimados</div>';
+  h+='<div class="metrica"><b>'+esc(a.impacto)+'</b>Impacto quântico neste alvo</div></div>';
+  h+='<p><strong>A conta:</strong> lógicos ≈ '+num(st.fisicos)+' ÷ '+num(st.sobrecarga)+' = '+num(logicos)+'. Em palavras: quase todo qubit físico é gasto corrigindo erro, não calculando.</p>';
+  h+='<div class="msg '+(a.impacto==='cai'?'erro':(a.impacto==='enfraquece'?'info':'ok'))+'"><strong>'+esc(a.nome)+':</strong> '+esc(a.texto)+'</div>';
+  if(st.colher&&!st.migrou&&(a.impacto==='cai')){
+    h+='<div class="msg erro"><strong>⚠️ Colher agora, decifrar depois:</strong> tráfego com este algoritmo pode ser capturado hoje e aberto quando houver máquina capaz. Para segredo de vida longa, o risco já existe — a migração precisa começar antes.</div>';
+  }else if(st.colher&&st.migrou){
+    h+='<div class="msg ok"><strong>Migração em curso:</strong> com troca de chaves pós-quântica ou híbrida, o tráfego capturado hoje não fica vulnerável à máquina futura. É exatamente a resposta ao cenário de captura antecipada.</div>';
+  }else if(st.colher){
+    h+='<div class="msg info"><strong>Captura antecipada considered:</strong> este alvo não cai por Shor, mas vale revisar tamanho de chave e vida útil do segredo.</div>';
+  }
+  if(!st.migrou){
+    h+='<div class="no erro"><strong>Primeiro passo prático:</strong> inventariar onde há criptografia (certificados, chaves, bibliotecas, protocolos) e classificar por tempo de vida do segredo. Sem inventário não há plano de migração.</div>';
+  }else{
+    h+='<div class="no ok"><strong>Com migração iniciada:</strong> priorize segredos de vida longa, teste em ambiente controlado e mantenha agilidade criptográfica para trocar de algoritmo sem reescrever o sistema.</div>';
+  }
+  return h+guia(cfg);
+}
+function pintaRisco(ctx){
+  var cfg=ctx.aba.demo.config,st=ctx.st,h='';
+  h+='<p><strong>Algoritmo em uso:</strong></p><p>';
+  cfg.alvos.forEach(function(a){
+    h+='<button type="button" class="btn tog peq'+(st.alvo===a.id?' on':'')+'" data-act="alvo" data-arg="'+a.id+'">'+esc(a.nome)+'</button>';
+  });
+  h+='</p><p>'+tog('flag','colher','🎣 Considerar captura antecipada (colher agora, decifrar depois)',st.colher);
+  h+=tog('flag','migrou','🛡️ Migração pós-quântica iniciada',st.migrou)+'</p>';
+  h+=slider('fi-'+ctx.aba.id,'fisicos','Qubits físicos disponíveis:',st.fisicos,100,10000,100);
+  h+=slider('so-'+ctx.aba.id,'sobrecarga','Físicos por qubit lógico (sobrecarga de correção):',st.sobrecarga,100,3000,100);
+  h+='<div id="saida-'+ctx.aba.id+'">'+saidaRisco(ctx)+'</div>';
+  return h;
+}
+function pintaDemo(ctx){
+  switch(ctx.aba.demo.tipo){
+    case 'cenario': return pintaCenario(ctx);
+    case 'distribuido': return pintaDistribuido(ctx);
+    case 'circuito': return pintaCircuito(ctx);
+    case 'aplicacoes': return pintaAplicacoes(ctx);
+    case 'risco': return pintaRisco(ctx);
+  }
+  return '';
+}
+function saidaParcial(ctx){
+  var t=ctx.aba.demo.tipo;
+  if(t==='distribuido'){return saidaDistribuido(ctx);}
+  if(t==='risco'){return saidaRisco(ctx);}
+  return null;
+}
+function agir(ctx,act,arg){
+  var st=ctx.st,cfg=ctx.aba.demo.config,tipo=ctx.aba.demo.tipo;
+  if(act==='responder'&&tipo==='cenario'){
+    var rd=cfg.rodadas[st.r],o=rd.opcoes[Number(arg)];
+    if(o.ok){st.feita=true;logar(ctx,'ok','✅ Por que esta está certa:',o.fb);xp(st.errou?5:10);}
+    else{
+      if(st.erradas.indexOf(Number(arg))<0){st.erradas.push(Number(arg));}
+      st.errou=true;
+      logar(ctx,'erro','❌ Por que esta está errada:',o.fb+' As outras opções continuam liberadas.');
+    }
+    ctx.pinta();return;
+  }
+  if(act==='proxima'){
+    var rr=cfg.rodadas[st.r],certa='';
+    rr.opcoes.forEach(function(o){if(o.ok){certa=o.t;}});
+    st.historico.push({s:rr.situacao,e:certa});
+    st.r++;st.errou=false;st.feita=false;st.erradas=[];
+    if(st.r>=cfg.rodadas.length){st.fim=true;logar(ctx,'ok','🏁 Resumo da demo.',cfg.resumo);}
+    ctx.pinta();return;
+  }
+  if(act==='ctrl'){
+    st.ctrl[arg]=!st.ctrl[arg];
+    var nome='';
+    cfg.controles.forEach(function(c){if(c.id===arg){nome=c.nome;}});
+    logar(ctx,st.ctrl[arg]?'ok':'erro',nome+(st.ctrl[arg]?' ligado.':' desligado.'),'Observe o efeito no número de serviços alcançados por uma peça comprometida.');
+    ctx.pinta();return;
+  }
+  if(act==='porta'){
+    st.portas.push(arg);st.colapsado=null;
+    var nomePorta=arg==='h0'?'Hadamard no qubit 0':(arg==='h1'?'Hadamard no qubit 1':'CNOT com controle 0 e alvo 1');
+    logar(ctx,'info','Porta aplicada: '+nomePorta,'As amplitudes foram recalculadas. A probabilidade de cada saída é o quadrado da amplitude.');
+    ctx.pinta();return;
+  }
+  if(act==='medir1'){
+    var estado=preparar(st.portas);
+    var idx=sortear(estado);
+    st.colapsado=idx;st.conta[idx]++;st.amostras++;
+    var rot=['|00>','|01>','|10>','|11>'];
+    logar(ctx,'info','Medição única',rot[idx]+' — a superposição foi destruída e o estado passou a ser esse valor clássico.');
+    ctx.pinta();return;
+  }
+  if(act==='medir100'){
+    for(var k=0;k<100;k++){
+      var s=preparar(st.portas);
+      var j=sortear(s);
+      st.conta[j]++;st.amostras++;
+    }
+    st.colapsado=null;
+    logar(ctx,'ok','Cem medições acumuladas','Cada medição prepara o circuito do começo, como num experimento real. Compare o histograma com as probabilidades calculadas.');
+    ctx.pinta();return;
+  }
+  if(act==='caso'){
+    st.caso=arg;
+    var c=null;
+    cfg.casos.forEach(function(x){if(x.id===arg){c=x;}});
+    logar(ctx,'info',c.nome,'Ganho: '+c.ganho+'. Estado: '+c.estado);
+    ctx.pinta();return;
+  }
+  if(act==='alvo'){
+    st.alvo=arg;
+    var a=null;
+    cfg.alvos.forEach(function(x){if(x.id===arg){a=x;}});
+    logar(ctx,a.impacto==='cai'?'erro':'info',a.nome,a.texto);
+    ctx.pinta();return;
+  }
+  if(act==='flag'){
+    st[arg]=!st[arg];
+    if(arg==='colher'){
+      logar(ctx,'info','Captura antecipada '+(st.colher?'considerada':'desconsiderada')+'.',st.colher?'Tráfego cifrado hoje pode ser guardado para abertura futura: o prazo de migração depende da vida útil do segredo.':'Sem considerar captura antecipada, o risco parece distante — mas ele já existe para segredo de vida longa.');
+    }else{
+      logar(ctx,st.migrou?'ok':'erro','Migração pós-quântica '+(st.migrou?'iniciada':'não iniciada')+'.',st.migrou?'Troca de chaves resistente protege o tráfego capturado hoje contra a máquina de amanhã.':'Sem migração, o inventário e a troca de certificados continuam pendentes — e levam anos.');
+    }
+    ctx.pinta();return;
+  }
+}
+function ligarDemos(){
+  ABAS.forEach(function(aba){
+    var ctx={aba:aba,st:novoEstado(aba),palco:$('palco-'+aba.id),log:$('log-'+aba.id)};
+    ctx.pinta=function(){ctx.palco.innerHTML=pintaDemo(ctx);};
+    ctx.palco.addEventListener('click',function(e){
+      var b=e.target.closest('[data-act]');
+      if(!b||b.disabled){return;}
+      agir(ctx,b.getAttribute('data-act'),b.getAttribute('data-arg'));
+    });
+    ctx.palco.addEventListener('input',function(e){
+      var s=e.target;
+      if(!(s.hasAttribute&&s.hasAttribute('data-slider'))){return;}
+      var chave=s.getAttribute('data-slider'),id=s.id;
+      ctx.st[chave]=Number(s.value);
+      var span=document.getElementById('val-'+id);
+      if(span){span.textContent=num(ctx.st[chave]);}
+      var out=document.getElementById('saida-'+ctx.aba.id);
+      var novo=saidaParcial(ctx);
+      if(out&&novo!==null){out.innerHTML=novo;}else{ctx.pinta();}
+    });
+    $('reset-'+aba.id).addEventListener('click',function(){
+      ctx.st=novoEstado(aba);
+      ctx.log.innerHTML='';
+      ctx.pinta();
+      logar(ctx,'info','🔄 Demo reiniciada.','Antes de clicar, preveja de novo: mude uma escolha e compare o resultado com o da rodada anterior.');
+    });
+    ctx.pinta();
+  });
+}
+
+/* ---------- MODOS ---------- */
+function ligarModos(){
+  var apresentacao=false,escuroAntes=false;
+  $('btnModo').addEventListener('click',function(){
+    apresentacao=!apresentacao;
+    document.body.classList.toggle('apresentacao',apresentacao);
+    this.textContent=apresentacao?'📖 Leitura':'🎤 Apresentação';
+    this.setAttribute('aria-pressed',apresentacao?'true':'false');
+    var rs=document.querySelectorAll('details.roteiro');
+    for(var i=0;i<rs.length;i++){rs[i].open=apresentacao;}
+    if(apresentacao){
+      escuroAntes=document.body.classList.contains('escuro');
+      document.body.classList.remove('escuro');
+      $('btnEscuro').disabled=true;
+      $('btnEscuro').setAttribute('aria-pressed','false');
+      toast('🎤 Modo Apresentação: fonte maior, roteiros abertos, setas navegam');
+    }else{
+      $('btnEscuro').disabled=false;
+      if(escuroAntes){document.body.classList.add('escuro');$('btnEscuro').setAttribute('aria-pressed','true');}
+      toast('📖 Modo Leitura');
+    }
+  });
+  $('btnEscuro').addEventListener('click',function(){
+    var on=!document.body.classList.contains('escuro');
+    document.body.classList.toggle('escuro',on);
+    this.textContent=on?'☀️ Claro':'🌙 Escuro';
+    this.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+
+/* ---------- INIT ---------- */
+function init(){
+  renderAbas();
+  ligarDemos();
+  ligarModos();
+  $('paineis').addEventListener('click',function(e){
+    var alt=e.target.closest('.alt');
+    if(alt&&alt.closest('.pergunta')){responderQuiz(alt);return;}
+    var mb=e.target.closest('.mito-btn');
+    if(mb){abrirMito(mb);return;}
+    if(e.target.closest('#btn-chefao')){chefao();}
+  });
+  $('faixa').addEventListener('click',function(e){
+    var b=e.target.closest('.aba');
+    if(!b){return;}
+    ativar(b.getAttribute('data-alvo'),true);
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target,tag=t.tagName;
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||t.isContentEditable){return;}
+    if(e.key==='ArrowRight'){vizinho(1);e.preventDefault();}
+    else if(e.key==='ArrowLeft'){vizinho(-1);e.preventDefault();}
+    else if(e.key==='Home'){ativar(IDS[0],true);e.preventDefault();}
+    else if(e.key==='End'){ativar(IDS[IDS.length-1],true);e.preventDefault();}
+  });
+  window.addEventListener('hashchange',function(){
+    var id=location.hash.replace('#','');
+    if(IDS.indexOf(id)>=0){ativar(id,false);}
+  });
+  var inicial=location.hash.replace('#','');
+  if(IDS.indexOf(inicial)<0){inicial=ABAS[0].id;}
+  ativar(inicial,false);
+  progresso();
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+</body>
+</html>
