@@ -304,8 +304,8 @@ function limparDados(){
 const DADOS_KEY='amaDados';
 function lerDados(){try{return JSON.parse(localStorage.getItem(DADOS_KEY)||'{}')||{};}catch(e){return {};}}
 function gravarDados(d){try{localStorage.setItem(DADOS_KEY,JSON.stringify(d));}catch(e){}}
-function limparCampo(k,v){v=(v||'').replace(/["`$\\]/g,'').trim();return v;}
-function validarCampo(inp){const k=inp.dataset.campo,v=inp.value.trim();let msg='';if(k==='email'&&v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))msg='Confira o e-mail.';inp.classList.toggle('invalido',!!msg);let a=inp.parentElement.querySelector('.aviso-campo');if(msg&&!a){a=document.createElement('span');a.className='aviso-campo';inp.after(a);}if(a)a.textContent=msg;}
+function limparCampo(k,v){v=(v||'').replace(/["`$\\]/g,'').trim();if(k==='usuario')v=v.replace(/^https?:\/\/(www\.)?github\.com\//i,'').replace(/^@/,'').replace(/[\/\s].*$/,'');return v;}
+function validarCampo(inp){const k=inp.dataset.campo,v=limparCampo(k,inp.value);let msg='';if(k==='usuario'&&v&&!/^[A-Za-z0-9-]+$/.test(v.replace(/^@/,'')))msg='Use só letras, números e hífen, como no endereço do seu perfil.';if(k==='email'&&v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))msg='Confira o e-mail.';inp.classList.toggle('invalido',!!msg);let a=inp.parentElement.querySelector('.aviso-campo');if(msg&&!a){a=document.createElement('span');a.className='aviso-campo';inp.after(a);}if(a)a.textContent=msg;}
 function aplicarDados(c){const d=lerDados();if(!d.nome){const n=(lerPerfil().nome||'').trim();if(n)d.nome=n;}
   document.querySelectorAll('[data-v]').forEach(sp=>{if(!sp.dataset.padrao)sp.dataset.padrao=sp.textContent;const v=d[sp.dataset.v];sp.textContent=v||sp.dataset.padrao;sp.classList.toggle('preenchido',!!v);});
   (c||document).querySelectorAll('input[data-campo]').forEach(inp=>{if(document.activeElement!==inp)inp.value=d[inp.dataset.campo]||'';
