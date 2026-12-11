@@ -114,8 +114,8 @@ const TERMINAIS={
     dica:'⌨️ Para abrir o terminal do Ubuntu: o atalho <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, ou procure "Terminal" na lista de aplicativos.'}};
 const DICA_BASH=' No Windows, confira que é o <strong>Git Bash</strong>: o nome <code>bash</code> aparece no painel do terminal, à direita. O <code>$</code> no começo das linhas só indica um comando do terminal: não digite o <code>$</code>, e o botão 📋 Copiar já deixa ele de fora. Nos próximos blocos, o atalho fica ao lado do nome do terminal.';
 function tipoTerminal(t){if(t.startsWith('powershell como administrador'))return 'admin';if(t.startsWith('terminal do ubuntu'))return 'ubuntu';if(t.startsWith('terminal'))return 'vscode';return '';}
-function promptBash(pre){if(pre.dataset.prompt)return;pre.dataset.prompt='1';const linhas=pre.textContent.split('\n');let cont=false;pre.textContent='';
-  linhas.forEach((l,i)=>{const sp=document.createElement('span');sp.textContent=l;const cmd=l.trim()&&!l.trim().startsWith('#')&&!cont;sp.className=cmd?'ln cmd':'ln';pre.appendChild(sp);if(i<linhas.length-1)pre.appendChild(document.createTextNode('\n'));cont=/\\\s*$/.test(l);});}
+function promptBash(pre){if(pre.dataset.prompt)return;pre.dataset.prompt='1';const html=pre.innerHTML.split('\n');const linhas=pre.textContent.split('\n');let cont=false;pre.textContent='';
+  linhas.forEach((l,i)=>{const sp=document.createElement('span');if(html.length===linhas.length&&/data-v=/.test(html[i]))sp.innerHTML=html[i];else sp.textContent=l;const cmd=l.trim()&&!l.trim().startsWith('#')&&!cont;sp.className=cmd?'ln cmd':'ln';pre.appendChild(sp);if(i<linhas.length-1)pre.appendChild(document.createTextNode('\n'));cont=/\\\s*$/.test(l);});}
 function dicasTerminal(c){const vistos={};
   c.querySelectorAll('.code-editor-wrap').forEach(w=>{const l=w.querySelector('.code-filepath');if(!l||l.dataset.term)return;const t=l.textContent.trim().toLowerCase();const k=tipoTerminal(t);if(!k)return;l.dataset.term=k;
     const bash=t.includes('(bash)')||k==='ubuntu';const pre=w.querySelector('pre.code-editor');if(bash&&pre)promptBash(pre);
@@ -135,7 +135,7 @@ function siglasDica(c){const chaves=Object.keys(SIGLAS).sort((a,b)=>b.length-a.l
   const nos=[];while(w.nextNode())nos.push(w.currentNode);
   nos.forEach(n=>{const t=n.nodeValue;re.lastIndex=0;const f=document.createDocumentFragment();let i=0,m;while((m=re.exec(t))){const ini=m.index+m[1].length;f.appendChild(document.createTextNode(t.slice(i,ini)));const ab=document.createElement('abbr');ab.className='sigla';ab.tabIndex=0;ab.title=SIGLAS[m[2]];ab.dataset.dica=SIGLAS[m[2]];ab.textContent=m[2]+m[3];f.appendChild(ab);i=ini+m[2].length+m[3].length;}f.appendChild(document.createTextNode(t.slice(i)));n.parentNode.replaceChild(f,n);});}
 
-function posCarregar(p){dicasTerminal(p);siglasDica(p);if(window.iniciarSalas)iniciarSalas(p);renderBuscas(p);restaurarPassos(p);atualizarProgresso();aplicarPerfil(p);const so=document.body.getAttribute('data-so');if(so)escolherSO(so);}
+function posCarregar(p){dicasTerminal(p);siglasDica(p);if(window.iniciarSalas)iniciarSalas(p);renderBuscas(p);restaurarPassos(p);atualizarProgresso();aplicarPerfil(p);aplicarDados(p);const so=document.body.getAttribute('data-so');if(so)escolherSO(so);}
 
 /* ── Buscas para ir além (Google, YouTube e Google Acadêmico) ── */
 const URL_BUSCA={g:['🔎 Google','https://www.google.com/search?hl=pt-BR&q='],y:['🎬 YouTube','https://www.youtube.com/results?search_query='],s:['🎓 Google Acadêmico','https://scholar.google.com/scholar?hl=pt-BR&q=']};
@@ -197,7 +197,7 @@ function renderAvatares(c){const tons=c.querySelector('#avatar-tons');if(!tons)r
   const nomeTom=(AV_TONS.find(x=>x[0]===tom)||AV_TONS[0])[1];
   for(const [grupo,id] of [['pessoas','#avatares-pessoas'],['heroi','#avatares-heroi']]){const el=c.querySelector(id);if(!el)continue;
     el.innerHTML=AV_FIG[grupo].map((f,i)=>{const a=montarAvatar(f,gen,tom);const n=f.nome[gen]+(tom?', '+nomeTom:'');return `<button type="button" class="avatar-opt" data-avatar="${a}" data-fig="${grupo}:${i}" onclick="escolherAvatar(this.dataset.avatar,this.dataset.fig)" title="${n}" aria-label="${n}">${a}</button>`;}).join('');}}
-function aplicarPerfil(c){c=c||document;if(c.querySelector&&c.querySelector('#avatar-tons')&&!c.querySelector('#avatar-tons').children.length)renderAvatares(c);c.querySelectorAll('[data-aluno-nome]').forEach(e=>e.textContent=nomeAluno());c.querySelectorAll('[data-aluno-avatar]').forEach(e=>e.textContent=avatarAluno());
+function aplicarPerfil(c){c=c||document;setTimeout(()=>aplicarDados(c));if(c.querySelector&&c.querySelector('#avatar-tons')&&!c.querySelector('#avatar-tons').children.length)renderAvatares(c);c.querySelectorAll('[data-aluno-nome]').forEach(e=>e.textContent=nomeAluno());c.querySelectorAll('[data-aluno-avatar]').forEach(e=>e.textContent=avatarAluno());
   const inp=c.querySelector('#perfil-nome');if(inp&&document.activeElement!==inp)inp.value=lerPerfil().nome||'';
   c.querySelectorAll('.avatar-opt').forEach(b=>b.classList.toggle('active',b.dataset.avatar===avatarAluno()));
   const g=genAluno();c.querySelectorAll('[data-gn]').forEach(e=>e.textContent=e.dataset['g'+g]||e.dataset.gn);
@@ -293,9 +293,20 @@ function limparDados(){
   const c=q('limpar-cracha'),pr=q('limpar-progresso'),pf=q('limpar-pref');
   if(!c&&!pr&&!pf){showToast('Marque o que quer apagar.');return;}
   try{
-    if(c){localStorage.removeItem(PERFIL_KEY);const i=document.getElementById('perfil-nome');if(i)i.value='';renderAvatares(document);}
+    if(c){localStorage.removeItem(PERFIL_KEY);localStorage.removeItem(DADOS_KEY);const i=document.getElementById('perfil-nome');if(i)i.value='';renderAvatares(document);}
     if(pr){zerarPassos();}
     if(pf){localStorage.removeItem(SO_KEY);localStorage.removeItem(TEMA_KEY);document.documentElement.removeAttribute('data-theme');escolherSO(detectarSO());try{localStorage.removeItem(SO_KEY);}catch(e){}}
   }catch(e){}
-  aplicarPerfil(document);atualizarCracha();abrirLimpeza(false);showToast('🧹 Dados apagados deste navegador.');
+  aplicarPerfil(document);aplicarDados(document);atualizarCracha();abrirLimpeza(false);showToast('🧹 Dados apagados deste navegador.');
 }
+
+/* ── Material dinâmico: campos [data-campo] preenchem [data-v] em todo o ODA ── */
+const DADOS_KEY='amaDados';
+function lerDados(){try{return JSON.parse(localStorage.getItem(DADOS_KEY)||'{}')||{};}catch(e){return {};}}
+function gravarDados(d){try{localStorage.setItem(DADOS_KEY,JSON.stringify(d));}catch(e){}}
+function limparCampo(k,v){v=(v||'').replace(/["`$\\]/g,'').trim();return v;}
+function validarCampo(inp){const k=inp.dataset.campo,v=inp.value.trim();let msg='';if(k==='email'&&v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))msg='Confira o e-mail.';inp.classList.toggle('invalido',!!msg);let a=inp.parentElement.querySelector('.aviso-campo');if(msg&&!a){a=document.createElement('span');a.className='aviso-campo';inp.after(a);}if(a)a.textContent=msg;}
+function aplicarDados(c){const d=lerDados();if(!d.nome){const n=(lerPerfil().nome||'').trim();if(n)d.nome=n;}
+  document.querySelectorAll('[data-v]').forEach(sp=>{if(!sp.dataset.padrao)sp.dataset.padrao=sp.textContent;const v=d[sp.dataset.v];sp.textContent=v||sp.dataset.padrao;sp.classList.toggle('preenchido',!!v);});
+  (c||document).querySelectorAll('input[data-campo]').forEach(inp=>{if(document.activeElement!==inp)inp.value=d[inp.dataset.campo]||'';
+    if(!inp.dataset.ligado){inp.dataset.ligado='1';inp.addEventListener('input',()=>{const dd=lerDados();dd[inp.dataset.campo]=limparCampo(inp.dataset.campo,inp.value);gravarDados(dd);validarCampo(inp);aplicarDados();});}});}
