@@ -1857,7 +1857,7 @@
       <div class="hl-acoes">
         <button type="button" class="btn-primary" id="btnComecarBoasVindas">🚀 Começar</button>
       </div>
-      <p style="font-size:0.8em; margin:14px 0 0;">🔒 Este portal não registra visitas nem cliques; o que você digita fica só no seu navegador.</p>
+      <p style="font-size:0.8em; margin:14px 0 0;">🔒 Este portal registra apenas contagens anônimas de uso, sem identificar você; o que você digita fica só no seu navegador.</p>
     </div>
   </div>
 
@@ -3702,7 +3702,7 @@ Disciplina: Segurança da Informação — Aula 03, Unidade 2, págs. 45 a 72
     const rodape = document.querySelector("footer .footer-inner");
     if (rodape) {
       const pv = document.createElement("p"); pv.className = "hl-privacidade";
-      pv.textContent = "🔒 Privacidade: este portal não registra visitas nem cliques. Os dados digitados ficam só no seu navegador; apenas as mensagens enviadas pela caixa \"Deixe sua opinião\" são gravadas.";
+      pv.textContent = "🔒 Privacidade: este portal registra apenas contagens anônimas de uso (por exemplo, quantas visitas e quais aulas de exemplo são abertas), sem identificar você. Os dados digitados ficam só no seu navegador; apenas as mensagens enviadas pela caixa \"Deixe sua opinião\" são gravadas.";
       rodape.appendChild(pv);
       const ct = document.createElement("div"); ct.innerHTML = '<p class="hl-citar"><strong>Como citar:</strong> CRUZ, Wellington Dimas da. <em>HTMLearning</em>: portal e prompt-matriz para geração de objetos digitais de aprendizagem. Versão 2.18. 2026. Disponível em: https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html. Licença CC BY 4.0.</p>'; rodape.appendChild(ct.firstChild);
     }
@@ -3765,7 +3765,7 @@ Disciplina: Segurança da Informação — Aula 03, Unidade 2, págs. 45 a 72
         try { localStorage.setItem("htmlearning218_sug_ultimo", String(Date.now())); } catch (e) {}
         mostrar("success-box", "🎉 <strong>Mensagem enviada!</strong> Obrigado por ajudar a melhorar o <em>HTMLearning</em>.");
         tx.value = ""; em.value = ""; ct.textContent = "0"; bt.textContent = "Enviar mensagem";
-        if (typeof registrarEventoPlanilha === "function") registrarEventoPlanilha("6. Sugestão", "Enviou mensagem", "", false);
+        if (typeof registrarEventoPlanilha === "function") registrarEventoPlanilha("6. Sugestão", "Enviou mensagem", "", false); if (window.hlContar) window.hlContar("Opinião enviada");
       } catch (erro) {
         mostrar("alert-box", "⚠️ Não foi possível enviar agora. Tente novamente em instantes.");
         bt.textContent = "Enviar mensagem";
@@ -3813,6 +3813,47 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 v.addEventListener('click',function(){if(pos===null)return;window.scrollTo({top:pos,behavior:suave});pos=null;v.hidden=true;});
 t.addEventListener('click',function(){window.scrollTo({top:0,behavior:suave});});
 function chk(){t.hidden=window.scrollY<900;}window.addEventListener('scroll',chk,{passive:true});chk();})();
+</script>
+<script>
+/* Contagens anônimas de uso: sem identificador, sem o que a pessoa digita. */
+(function () {
+  var URL_CONT = "https://script.google.com/macros/s/AKfycbzM_WFwdFyvga_zmE7sC9AvaSBpwGegj0PbIbdcaW45PmblUoUUK8R0DLqFanlzrxTs/exec", ja = {};
+  var disp = (window.innerWidth || 0) < 768 ? "Celular" : "Computador/Tablet";
+  var orig = ""; try { orig = document.referrer ? new URL(document.referrer).hostname : "Acesso direto"; } catch (e) { orig = ""; }
+  function contar(evento, detalhe) {
+    var k = evento + "|" + (detalhe || ""); if (ja[k]) return; ja[k] = 1;
+    try {
+      fetch(URL_CONT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ tipoRegistro: "CONTADOR", versao: "2.18", evento: evento, detalhe: detalhe || "", dispositivo: disp, origem: orig }) }).catch(function () {});
+    } catch (e) {}
+  }
+  window.hlContar = contar;
+  contar("Visita");
+  // eventos da página principal
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("a,button,summary") : null; if (!el) return;
+    var t = (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60);
+    var href = el.getAttribute("href") || "", oc = el.getAttribute("onclick") || "";
+    if (oc.indexOf("copiarPromptComConteudo") >= 0) contar("Prompt copiado com o sumário");
+    else if (oc.indexOf("baixarPromptTxt") >= 0) contar("Prompt baixado em .txt");
+    else if (oc.indexOf("baixarHtmlGerado") >= 0 || oc.indexOf("visualizarAulaNovaAba") >= 0) {
+      var v = (document.getElementById("codigoGerado") || {}).value || ""; if (!v.trim()) return;
+      var st = !/<html[\s>]|<!doctype html/i.test(v) ? "Não parece HTML" : (/<\/html>\s*(```)?\s*$/i.test(v.trim()) ? "HTML completo" : "HTML sem </html> no fim (cortado?)");
+      contar(oc.indexOf("baixar") >= 0 ? "Aula baixada" : "Aula testada em nova aba", st);
+    }
+    else if (el.closest(".ia-list") && el.matches("a")) contar("IA aberta", t);
+    else if (el.closest("#galeria") && el.matches("a")) contar("Aula de exemplo aberta", href.split("/").pop());
+    else if (el.classList.contains("hl-ver-defesa")) contar("Registro da defesa aberto");
+    else if (el.matches("summary") && /Como citar/.test(t)) contar("Como citar aberto");
+    else if (el.matches("summary") && /Referências/.test(t)) contar("Referências das metodologias abertas");
+    else if (/lattes\.cnpq/.test(href)) contar("Lattes aberto", t);
+    else if (/linkedin\.com|github\.com/.test(href)) contar("Perfil do autor aberto", /linkedin/.test(href) ? "LinkedIn" : "GitHub");
+    else if (/htmlearning-v2\.17\.html/.test(href)) contar("Link para a v2.17");
+    else if (/creativecommons/.test(href)) contar("Licença aberta");
+  }, true);
+  document.getElementById("iaUtilizada") && document.getElementById("iaUtilizada").addEventListener("change", function (e) { if (e.target.value) contar("IA escolhida", e.target.value); });
+
+})();
 </script>
 </body>
 </html>
