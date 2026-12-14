@@ -310,3 +310,17 @@ function aplicarDados(c){const d=lerDados();if(!d.nome){const n=(lerPerfil().nom
   document.querySelectorAll('[data-v]').forEach(sp=>{if(!sp.dataset.padrao)sp.dataset.padrao=sp.textContent;const v=d[sp.dataset.v];sp.textContent=v||sp.dataset.padrao;sp.classList.toggle('preenchido',!!v);});
   (c||document).querySelectorAll('input[data-campo]').forEach(inp=>{if(document.activeElement!==inp)inp.value=d[inp.dataset.campo]||'';
     if(!inp.dataset.ligado){inp.dataset.ligado='1';inp.addEventListener('input',()=>{const dd=lerDados();dd[inp.dataset.campo]=limparCampo(inp.dataset.campo,inp.value);gravarDados(dd);validarCampo(inp);aplicarDados();});}});}
+
+/* ── Caminho de volta: link para outra aba guarda a origem (Regra fixa: didática, item c) ── */
+let voltaOrigem=null;
+function rotuloOrigem(el){const p=el.closest('.tab-panel');const btn=p&&document.querySelector('.tab-btn[data-tab="'+p.id+'"]');let r=btn?btn.textContent.replace(/em breve/,'').replace(/\s+/g,' ').trim():'';
+  const sb=el.closest('.step-box');const h=sb&&sb.querySelector('h4');if(h)r+=' · '+h.textContent.replace(/⏱️.*$/,'').replace(/\s+/g,' ').trim();return r;}
+function mostrarVolta(o){let b=document.getElementById('barra-volta');if(!o){if(b)b.hidden=true;return;}
+  if(!b){b=document.createElement('button');b.id='barra-volta';b.type='button';b.onclick=()=>history.back();document.body.appendChild(b);}
+  b.textContent='↩ Voltar para '+o.rot;b.hidden=false;}
+document.addEventListener('click',e=>{const a=e.target.closest('a.btn-ir:not(.desce)');if(!a)return;const p=a.closest('.tab-panel');if(!p)return;
+  voltaOrigem={tab:p.id,y:window.scrollY,rot:rotuloOrigem(a)};
+  try{history.replaceState({volta:voltaOrigem},'','#'+p.id);history.pushState({destino:1},'',location.hash);}catch(err){}
+  setTimeout(()=>mostrarVolta(voltaOrigem),50);},true);
+document.addEventListener('click',e=>{if(e.target.closest('.tab-btn'))mostrarVolta(null);});
+window.addEventListener('popstate',e=>{const o=e.state&&e.state.volta;if(!o)return;mostrarVolta(null);switchTab(o.tab);setTimeout(()=>window.scrollTo({top:o.y,behavior:'smooth'}),400);});
