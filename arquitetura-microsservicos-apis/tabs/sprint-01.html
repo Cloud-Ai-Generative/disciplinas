@@ -307,6 +307,24 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)":/src -w /src mcr.microsoft.com
     </details>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> 14 testes aprovados: dois por módulo (não usar o interior dos outros; o contrato não expor o próprio interior), um para o código compartilhado e um que confere que cada módulo tem as tabelas só no seu schema.</div>
 
+    <p class="mt-3">A primeira das quatro regras, em <code>tests/PagUai.Api.Tests/ArquiteturaTests.cs</code>:</p>
+    <details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>ArquiteturaTests.cs</code> · tag <code>sprint-01</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-01/tests/PagUai.Api.Tests/ArquiteturaTests.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">tests/PagUai.Api.Tests/ArquiteturaTests.cs</span><pre class="code-editor">[Theory]
+[MemberData(nameof(Modulos))]                     // ← roda uma vez para cada um dos seis módulos
+public void Modulo_nao_usa_o_interior_de_outro_modulo(string modulo)
+{
+    var interioresDosOutros = NomesDosModulos
+        .Where(m =&gt; m != modulo)
+        .Select(m =&gt; $&quot;{Raiz}.{m}.Interno&quot;)       // ← a pasta Interno dos outros módulos
+        .ToArray();
+
+    var resultado = Types.InAssembly(Api)
+        .That().ResideInNamespace($&quot;{Raiz}.{modulo}&quot;)
+        .ShouldNot().HaveDependencyOnAny(interioresDosOutros) // ← a regra do ADR 0002
+        .GetResult();
+
+    Assert.True(resultado.IsSuccessful,
+        $&quot;O módulo {modulo} usa o interior de outro módulo em: ...&quot;);  // ← a mensagem que você vai ver
+}</pre></div><p class="trecho-obs"><strong>O que observar:</strong> a regra do ADR 0002 virou código: para cada módulo, o NetArchTest confere que nenhuma classe dele depende da pasta <code>Interno</code> de outro módulo. É esse teste que vai falhar quando você quebrar a regra.</p></details>
     <p class="mt-3"><strong>Agora quebre a regra de propósito.</strong> Em <code>Modulos/Cobrancas/Interno/CobrancasEndpoints.cs</code>, no endpoint <code>/pagar</code>, troque o contrato pelo serviço interno de Pagamentos:</p>
     <div class="code-editor-wrap"><span class="code-filepath">antes</span><pre class="code-editor">IContas contas, IPagamentos pagamentos, UnidadeDeTrabalho unidade</pre></div>
     <div class="code-editor-wrap"><span class="code-filepath">depois (só para o experimento)</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">IContas contas, PagUai.Api.Modulos.Pagamentos.Interno.ServicoDePagamentos pagamentos, UnidadeDeTrabalho unidade</pre></div>

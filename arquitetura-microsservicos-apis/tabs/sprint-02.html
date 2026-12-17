@@ -220,6 +220,24 @@ docker compose up -d --build
 # Lista os contêineres e o estado de cada um
 docker compose ps</pre></div>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> cinco contêineres: <code>paguai-gateway</code>, <code>paguai-api</code>, <code>paguai-extrato</code>, <code>paguai-postgres</code> e <code>paguai-mailpit</code>.</div>
+    <p>As regras do gateway estão em <code>src/PagUai.Gateway/Rotas.cs</code>:</p>
+    <details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>Rotas.cs</code> · tag <code>sprint-02</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-02/src/PagUai.Gateway/Rotas.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Gateway/Rotas.cs</span><pre class="code-editor">public static IReadOnlyList&lt;RouteConfig&gt; Criar(string destinoDoExtrato) =&gt;
+[
+    new RouteConfig
+    {
+        RouteId = &quot;extrato&quot;,
+        ClusterId = destinoDoExtrato,              // ← vai para o serviço novo (ou volta ao monólito)
+        Order = 1,                                 // ← testada primeiro
+        Match = new RouteMatch { Path = &quot;/contas/{contaId}/extrato&quot;, Methods = [&quot;GET&quot;] }
+    },
+    new RouteConfig
+    {
+        RouteId = &quot;todo-o-resto&quot;,
+        ClusterId = Monolito,                      // ← todo o resto continua no monólito
+        Order = 100,
+        Match = new RouteMatch { Path = &quot;{**caminho}&quot; }
+    }
+];</pre></div><p class="trecho-obs"><strong>O que observar:</strong> só uma rota saiu do monólito: <code>GET /contas/{contaId}/extrato</code>. Todo o resto continua indo para o monólito. É a figueira estranguladora, uma rota por vez.</p></details>
     <p>Pegue o id da Ana e chame duas rotas pelo gateway, olhando o cabeçalho de cada resposta:</p>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash)</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># Lista as contas pelo gateway
 curl -s http://localhost:8080/contas
@@ -244,7 +262,13 @@ curl -s "http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato?de=2025-01-01T00:
 # Pede o extrato de uma conta que não existe (deve voltar erro)
 curl -s "http://localhost:8080/contas/00000000-0000-0000-0000-000000000001/extrato"</pre></div>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> <code>422</code> com <code>"type": ".../periodo-invalido"</code> ("O período máximo é de 90 dias") e <code>404</code> com <code>".../conta-nao-encontrada"</code>. É exatamente o que o mock respondeu na fase 1.</div>
-    <label class="check-passo"><input type="checkbox" data-passo="s2-contrato" onchange="marcarPasso(this)"> Testei a paginação e os erros</label>
+<p class="mt-3"><strong>Agora, o teste de contrato.</strong> Com o <a class="ext" href="https://dotnet.microsoft.com/pt-br/download/dotnet/10.0" target="_blank" rel="noopener">.NET 10</a> SDK (Software Development Kit, kit de desenvolvimento de software), rode os testes de contrato:</p>
+    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># Roda os testes do Extrato, incluindo o teste de contrato
+dotnet test --project tests/PagUai.Extrato.Tests</pre></div>
+    <p>Agora, em <code>src/PagUai.Extrato/ExtratoEndpoints.cs</code>, acrescente um campo que o contrato não tem:</p>
+    <div class="code-editor-wrap"><span class="code-filepath">troque a linha do LancamentoResponse por</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">public record LancamentoResponse(DateTime Data, string Tipo, decimal Valor, string Descricao, string Moeda = "BRL");</pre></div>
+    <p>Rode de novo: o teste <code>Resposta_200_segue_o_contrato</code> falha apontando <code>moeda</code>. Em API First, o caminho certo é o inverso: propor a mudança no contrato, revisar com quem consome e só então implementar. Desfaça com <code>git checkout -- src/PagUai.Extrato/ExtratoEndpoints.cs</code>.</p>
+    <label class="check-passo"><input type="checkbox" data-passo="s2-contrato" onchange="marcarPasso(this)"> Testei a paginação, os erros e o teste de contrato</label>
   </div>
 
   <div class="step-box" id="s2-fase-4">
@@ -282,6 +306,15 @@ docker compose unpause api</pre></div>
   <div class="step-box" id="s2-fase-5">
     <h4><span class="step-num">5</span> Voltar atrás sem mudar código <span class="tempo">⏱️ 10 min</span></h4>
     <p>No <code>docker-compose.yml</code>, no serviço <code>gateway</code>, troque <code>Strangler__Extrato: "servico"</code> por <code>"monolito"</code> e aplique:</p>
+    <details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>docker-compose.yml</code> · tag <code>sprint-02</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-02/docker-compose.yml" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">docker-compose.yml</span><pre class="code-editor">  gateway:
+    …
+    environment:
+      Destinos__Monolito: &quot;http://api:8080&quot;
+      Destinos__Extrato: &quot;http://extrato:8080&quot;
+      # Strangler Fig: para onde vai GET /contas/{id}/extrato?
+      #   &quot;servico&quot;  → serviço de Extrato (novo)
+      #   &quot;monolito&quot; → Extrato antigo, dentro do monólito (voltar atrás sem mudar código)
+      Strangler__Extrato: &quot;servico&quot;   # ← troque por &quot;monolito&quot;</pre></div><p class="trecho-obs"><strong>O que observar:</strong> voltar atrás é mudar uma configuração e recriar só o gateway. O código do monólito e o do Extrato não mudam.</p></details>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash)</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># Recria o gateway para ler a configuração nova
 docker compose up -d gateway
 # Mostra no log do gateway para onde a rota do extrato está indo
@@ -356,16 +389,7 @@ git push -u origin minha-sprint-02</pre></div>
 <div class="card">
   <div class="card-title">🔬 Aprofundamento <span class="camada aprofundamento">opcional</span></div>
   <details class="aprofundamento">
-    <summary>1. Quebrar o contrato de propósito e ver o teste falhar</summary>
-    <p class="mt-2">Com o <a class="ext" href="https://dotnet.microsoft.com/pt-br/download/dotnet/10.0" target="_blank" rel="noopener">.NET 10</a> SDK (Software Development Kit, kit de desenvolvimento de software), rode os testes de contrato:</p>
-    <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># Roda os testes do Extrato, incluindo o teste de contrato
-dotnet test --project tests/PagUai.Extrato.Tests</pre></div>
-    <p>Agora, em <code>src/PagUai.Extrato/ExtratoEndpoints.cs</code>, acrescente um campo que o contrato não tem:</p>
-    <div class="code-editor-wrap"><span class="code-filepath">troque a linha do LancamentoResponse por</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor">public record LancamentoResponse(DateTime Data, string Tipo, decimal Valor, string Descricao, string Moeda = "BRL");</pre></div>
-    <p>Rode de novo: o teste <code>Resposta_200_segue_o_contrato</code> falha apontando <code>moeda</code>. Em API First, o caminho certo é o inverso: propor a mudança no contrato, revisar com quem consome e só então implementar. Desfaça com <code>git checkout -- src/PagUai.Extrato/ExtratoEndpoints.cs</code>.</p>
-  </details>
-  <details class="aprofundamento">
-    <summary>2. Rodar o lint do contrato na sua máquina</summary>
+    <summary>1. Rodar o lint do contrato na sua máquina</summary>
     <p class="mt-2">O CI roda o <a class="ext" href="https://docs.stoplight.io/docs/spectral/" target="_blank" rel="noopener">Spectral</a> a cada envio. Com o Node.js instalado, rode você mesmo:</p>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># Cria a configuração do Spectral com as regras padrão do OpenAPI
 echo 'extends: ["spectral:oas"]' &gt; .spectral.yaml
@@ -374,7 +398,7 @@ npx @stoplight/spectral-cli@6 lint contratos/extrato.openapi.yaml</pre></div>
     <p>Depois apague o <code>operationId</code> do contrato e rode de novo: o lint aponta o problema. Desfaça com <code>git checkout -- contratos</code>.</p>
   </details>
   <details class="aprofundamento">
-    <summary>3. Usar o YAML da sua Sala de Contrato no mock</summary>
+    <summary>2. Usar o YAML da sua Sala de Contrato no mock</summary>
     <p class="mt-2">Baixe o YAML gerado pela sua sala, salve como <code>contratos/minha-sala.openapi.yaml</code> e suba um <a class="ext" href="https://docs.stoplight.io/docs/prism/" target="_blank" rel="noopener">Prism</a> com ele numa porta diferente:</p>
     <div class="so" data-so="mac linux"><span class="so-tag">macOS e Linux</span><div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># Sobe a sua própria sala de mock na porta 4011
 docker run --rm -d --name mock-minha-sala -p 4011:4010 -v "$PWD/contratos:/contratos:ro" stoplight/prism:5 mock -h 0.0.0.0 --multiprocess=false --dynamic /contratos/minha-sala.openapi.yaml
@@ -398,11 +422,11 @@ docker stop mock-minha-sala</pre></div>
     <p>Com <code>--dynamic</code>, o Prism inventa dados que seguem o schema (estrutura dos dados), já que o YAML da sala não tem exemplos. Compare com o mock do contrato aprovado, na porta 4010.</p>
   </details>
   <details class="aprofundamento">
-    <summary>4. Cursor ou página: por que o extrato usa cursor</summary>
+    <summary>3. Cursor ou página: por que o extrato usa cursor</summary>
     <p class="mt-2">Abra <code>src/PagUai.Api/Modulos/Pagamentos/Interno/ServicoDePagamentos.cs</code>, método <code>ListarMovimentosAsync</code>. A consulta continua <strong>depois do último item</strong> da página anterior (data e id), em vez de pular N linhas. Assim, um PIX novo que chega enquanto a pessoa navega não empurra os itens nem faz a próxima página repetir um lançamento. E o banco usa o índice <code>(conta_id, data)</code> sem contar a tabela inteira.</p>
   </details>
   <details class="aprofundamento">
-    <summary>5. Contar as chamadas de rede</summary>
+    <summary>4. Contar as chamadas de rede</summary>
     <p class="mt-2">Rode <code>docker compose logs -f api</code> em um terminal e consulte o extrato em outro. Cada consulta gera três requisições no monólito. Compare com a Sprint 1, em que tudo eram chamadas de método no mesmo processo. Pense: o que aconteceria com o tempo de resposta se o monólito estivesse em outra região da nuvem?</p>
   </details>
   <div class="buscas" data-itens='["strangler fig pattern Martin Fowler","API first design first contract first","OpenAPI 3.1 tutorial","Problem Details RFC 9457","YARP reverse proxy tutorial","Prism mock server OpenAPI"]' data-scholar="strangler fig pattern microservices migration"></div>
