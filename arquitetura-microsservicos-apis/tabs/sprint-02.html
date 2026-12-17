@@ -191,7 +191,29 @@ git checkout sprint-02</pre></div>
     <h4><span class="step-num">1</span> API First: o mock antes do código <span class="tempo">⏱️ 15 min</span></h4>
     <div class="primeira-mencao"><div class="pm-tit">🧰 O que é o mock (Prism) e por que usamos</div><p>O Prism lê o contrato OpenAPI e responde como se a API já existisse, com os exemplos do contrato. Usamos para o app testar antes de o Extrato ter código.</p><a class="btn-ir" href="#tecnologias" onclick="switchTab('tecnologias','f-prism');return false;">Ver a ficha: Prism e o lint de contratos</a></div>
     <div class="primeira-mencao"><div class="pm-tit">🧰 O que é o curl e por que usamos</div><p>O curl faz uma requisição HTTP pelo terminal e mostra a resposta; com <code>-i</code>, mostra também os cabeçalhos. Usamos para chamar a API sem abrir o navegador e, mais adiante, para ver quem respondeu: o monólito ou o Extrato.</p></div>
-    <p>Abra <code>contratos/extrato.openapi.yaml</code> no VS Code. Esse arquivo é o contrato aprovado na Sala. Agora suba <strong>só o mock</strong>, sem nenhum serviço da PagUai:</p>
+    <p>Abra <code>contratos/extrato.openapi.yaml</code> no VS Code. Esse arquivo é o contrato aprovado na Sala.</p>
+    <details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>extrato.openapi.yaml</code> · tag <code>sprint-02</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-02/contratos/extrato.openapi.yaml" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">contratos/extrato.openapi.yaml</span><pre class="code-editor">/contas/{contaId}/extrato:                 # ← a rota que vai sair do monólito
+  get:
+    parameters:
+      …
+      - name: limite                          # ← paginação: quantos por página
+        in: query
+        schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+      - name: cursor                          # ← paginação: de onde continuar
+        in: query
+        schema: { type: string }
+    responses:
+      &quot;200&quot;: …
+      &quot;404&quot;: …
+      &quot;422&quot;:                                  # ← erro previsto, em Problem Details
+        content:
+          application/problem+json:
+            example:
+              type: https://paguai.local/problemas/periodo-invalido
+              title: Período inválido
+              status: 422
+              detail: O período máximo é de 90 dias.</pre></div><p class="trecho-obs"><strong>O que observar:</strong> o contrato diz tudo antes do código: a rota, os parâmetros de paginação e cada erro, com um exemplo. É desses exemplos que o mock tira as respostas.</p></details>
+    <p>Agora suba <strong>só o mock</strong>, sem nenhum serviço da PagUai:</p>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># Sobe só o mock (Prism lendo o contrato)
 docker compose --profile mock up -d mock
 # Pede um extrato ao mock, que responde com o exemplo do contrato

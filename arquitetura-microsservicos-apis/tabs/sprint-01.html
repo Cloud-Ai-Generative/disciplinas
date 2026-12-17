@@ -226,9 +226,44 @@ docker compose up -d --build</pre></div>
 ├── Interno/                   ← PRIVADO: entidades, DbContext, serviços, endpoints, migrations
 └── ModuloPagamentos.cs        ← registro do módulo no Program.cs</pre></div>
     <ol class="step-number-list">
-      <li>Abra <code>Modulos/Contas/Contratos/IContas.cs</code>. Repare no tipo <code>ContaResumo</code>: ele não tem saldo.</li>
-      <li>Abra <code>Modulos/Pagamentos/Interno/ServicoDePagamentos.cs</code>. Repare que ele só recebe <strong>interfaces</strong> dos outros módulos: <code>IContas</code>, <code>IAntifraude</code> e <code>INotificacoes</code>.</li>
-      <li>Abra <code>Modulos/Extrato/Interno/ExtratoEndpoints.cs</code>. O Extrato não tem tabelas: ele pergunta a Contas e a Pagamentos.</li>
+      <li>Abra <code>Modulos/Contas/Contratos/IContas.cs</code>. Repare no tipo <code>ContaResumo</code>: ele não tem saldo.<details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>IContas.cs</code> · tag <code>sprint-01</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-01/src/PagUai.Api/Modulos/Contas/Contratos/IContas.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Api/Modulos/Contas/Contratos/IContas.cs</span><pre class="code-editor">// ── CONTRATO PÚBLICO do módulo Contas ──
+// É tudo o que os outros módulos podem usar. O resto (pasta Interno) é privado.
+
+/// O que os outros módulos precisam saber de uma conta. Note: não há saldo aqui.
+public record ContaResumo(Guid Id, string Titular, string ChavePix);   // ← sem saldo
+
+public interface IContas
+{
+    Task&lt;ContaResumo?&gt; ObterAsync(Guid contaId, CancellationToken ct);
+    Task&lt;ContaResumo?&gt; ObterPorChavePixAsync(string chavePix, CancellationToken ct);
+}
+
+/// Publicado quando uma conta é aberta. Pagamentos reage criando o saldo.
+public record ContaAberta(Guid ContaId, string Titular, decimal DepositoInicial) : IEvento; // ← evento</pre></div><p class="trecho-obs"><strong>O que observar:</strong> o contrato público de Contas é pequeno: dois métodos de consulta, o tipo <code>ContaResumo</code> (sem saldo) e o evento <code>ContaAberta</code>. Quem precisa de saldo pergunta a Pagamentos.</p></details></li>
+      <li>Abra <code>Modulos/Pagamentos/Interno/ServicoDePagamentos.cs</code>. Repare que ele só recebe <strong>interfaces</strong> dos outros módulos: <code>IContas</code>, <code>IAntifraude</code> e <code>INotificacoes</code>.<details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>ServicoDePagamentos.cs</code> · tag <code>sprint-01</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-01/src/PagUai.Api/Modulos/Pagamentos/Interno/ServicoDePagamentos.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Api/Modulos/Pagamentos/Interno/ServicoDePagamentos.cs</span><pre class="code-editor">/// Executa a transferência usando SÓ os contratos públicos dos outros módulos.
+public class ServicoDePagamentos(
+    PagamentosDbContext db,          // ← o banco dele: só o schema pagamentos
+    UnidadeDeTrabalho unidade,
+    IContas contas,                  // ← contrato público de Contas
+    IAntifraude antifraude,          // ← contrato público de Antifraude
+    INotificacoes notificacoes)      // ← contrato público de Notificações
+    : IPagamentos
+{
+    …
+    var origem = await contas.ObterAsync(contaOrigemId, ct) ?? ...;   // ← pergunta, não lê a tabela
+    …
+}</pre></div><p class="trecho-obs"><strong>O que observar:</strong> na Sprint 0, o serviço lia e gravava as tabelas dos outros módulos. Agora ele só recebe interfaces dos contratos públicos; o único banco que ele toca é o seu.</p></details></li>
+      <li>Abra <code>Modulos/Extrato/Interno/ExtratoEndpoints.cs</code>. O Extrato não tem tabelas: ele pergunta a Contas e a Pagamentos.<details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>ExtratoEndpoints.cs</code> · tag <code>sprint-01</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-01/src/PagUai.Api/Modulos/Extrato/Interno/ExtratoEndpoints.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Api/Modulos/Extrato/Interno/ExtratoEndpoints.cs</span><pre class="code-editor">/// Sprint 1: o Extrato virou um módulo SÓ DE LEITURA. Não tem tabelas: monta a resposta
+/// perguntando a Contas (titular) e a Pagamentos (saldo e lançamentos), pelos contratos públicos.
+app.MapGet(&quot;/contas/{id:guid}/extrato&quot;, async (Guid id, DateTime? de, DateTime? ate,
+    IContas contas, IPagamentos pagamentos, CancellationToken ct) =&gt;   // ← só contratos
+{
+    var conta = await contas.ObterAsync(id, ct) ?? ...;                // ← titular, de Contas
+    …
+    var saldo = await pagamentos.ObterSaldoAsync(id, ct) ?? 0m;         // ← saldo, de Pagamentos
+    var movimentos = await pagamentos.ListarMovimentosAsync(id, inicio, fim, ct);
+    return new ExtratoResponse(conta.Id, conta.Titular, saldo, ...);
+})</pre></div><p class="trecho-obs"><strong>O que observar:</strong> o Extrato não tem tabela nenhuma: ele monta a resposta perguntando a dois módulos. É isso que vai facilitar tirá-lo do monólito na Sprint 2.</p></details></li>
       <li>Abra <code>Program.cs</code> e compare com o da Sprint 0: cada módulo se registra com <code>AddModulo...</code> e <code>MapModulo...</code>.</li>
     </ol>
     <label class="check-passo"><input type="checkbox" data-passo="s1-modulos" onchange="marcarPasso(this)"> Explorei os módulos e os contratos</label>
@@ -271,7 +306,17 @@ docker compose exec postgres psql -U paguai -d paguai -c "\dt pagamentos.*"</pre
         <div class="esperado"><strong>✅ Resultado esperado:</strong> saldo atual de 9.950,00 e dois lançamentos: o débito do PIX e um crédito "Depósito inicial" de 10.000,00. O depósito inicial agora aparece porque Pagamentos registra todo dinheiro que entra, inclusive o da abertura da conta.</div>
       </li>
     </ol>
-    <div class="info-banner"><strong>💡 Como o saldo nasce?</strong> Contas não conhece Pagamentos. Ao abrir uma conta, Contas publica o evento <code>ContaAberta</code>, e Pagamentos reage criando o saldo (veja <code>Modulos/Pagamentos/Interno/AoAbrirConta.cs</code>). O evento ainda roda dentro do processo; na Sprint 3, eventos entre serviços passam por um broker (intermediário) de mensagens.</div>
+    <div class="info-banner"><strong>💡 Como o saldo nasce?</strong> Contas não conhece Pagamentos. Ao abrir uma conta, Contas publica o evento <code>ContaAberta</code>, e Pagamentos reage criando o saldo (veja <code>Modulos/Pagamentos/Interno/AoAbrirConta.cs</code>). O evento ainda roda dentro do processo; na Sprint 3, eventos entre serviços passam por um broker (intermediário) de mensagens.<details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>AoAbrirConta.cs</code> · tag <code>sprint-01</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-01/src/PagUai.Api/Modulos/Pagamentos/Interno/AoAbrirConta.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Api/Modulos/Pagamentos/Interno/AoAbrirConta.cs</span><pre class="code-editor">/// Reage ao evento ContaAberta do módulo Contas: cria o saldo e registra o depósito inicial.
+/// Pagamentos conhece o contrato de Contas; Contas não conhece Pagamentos.
+public class AoAbrirConta(PagamentosDbContext db) : IManipulador&lt;ContaAberta&gt;   // ← reage ao evento
+{
+    public async Task TratarAsync(ContaAberta evento, CancellationToken ct)
+    {
+        db.Saldos.Add(new Saldo { ContaId = evento.ContaId, Valor = evento.DepositoInicial }); // ← o saldo nasce aqui
+        …
+        await db.SaveChangesAsync(ct);
+    }
+}</pre></div><p class="trecho-obs"><strong>O que observar:</strong> a dependência tem uma direção só: Pagamentos conhece o evento de Contas, e Contas não sabe que Pagamentos existe.</p></details></div>
     <label class="check-passo"><input type="checkbox" data-passo="s1-saldo" onchange="marcarPasso(this)"> Encontrei o saldo em Pagamentos</label>
   </div>
 

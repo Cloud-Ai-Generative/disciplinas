@@ -249,11 +249,27 @@ curl -s http://localhost:8080/contas/COLE_O_ID_DA_ANA/extrato</pre></div>
         <div class="esperado"><strong>✅ Resultado esperado:</strong> o PIX aparece no extrato. O Extrato não perguntou nada ao monólito: ele recebeu o mesmo evento, pela fila <code>extrato</code>, e gravou no próprio banco. O <code>saldoEm</code> é o momento do último fato aplicado ao saldo.</div>
       </li>
     </ol>
+    <p class="mt-3">Quem publica o evento, em <code>src/PagUai.Api/Modulos/Pagamentos/Interno/ServicoDePagamentos.cs</code>:</p>
+    <details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>ServicoDePagamentos.cs</code> · tag <code>sprint-03</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-03/src/PagUai.Api/Modulos/Pagamentos/Interno/ServicoDePagamentos.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Api/Modulos/Pagamentos/Interno/ServicoDePagamentos.cs</span><pre class="code-editor">// 3. Sprint 3: em vez de notificar, ANUNCIA o fato. Quem quiser reagir (Notificações, Extrato)
+//    assina o evento no RabbitMQ. O evento só sai depois do commit.
+integracao.PublicarAoConfirmar(MensagensDePagamentos.PagamentoAprovado,   // ← publica depois do commit
+    MensagensDePagamentos.ChavePagamentoAprovado,
+    new DadosDePagamentoAprovado(transferencia.Id, origem.Id, origem.Titular, destino.Id,
+        destino.Titular, chavePixDestino, valor, descricao, agora));</pre></div><p class="trecho-obs"><strong>O que observar:</strong> Pagamentos não chama mais Notificações: só anuncia que o pagamento foi aprovado. Por isso o PIX respondeu 201 mesmo com Notificações desligado.</p></details>
     <label class="check-passo"><input type="checkbox" data-passo="s3-evento" onchange="marcarPasso(this)"> Vi o evento esperar na fila e ser consumido</label>
   </div>
 
   <div class="step-box" id="s3-fase-3">
     <h4><span class="step-num">3</span> Falha no e-mail: retry e dead letter <span class="tempo">⏱️ 20 min</span></h4>
+    <p>Antes de provocar a falha, veja como o consumidor trata cada mensagem, em <code>src/PagUai.Mensageria/ConsumidorDeEventos.cs</code>:</p>
+    <details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>ConsumidorDeEventos.cs</code> · tag <code>sprint-03</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-03/src/PagUai.Mensageria/ConsumidorDeEventos.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Mensageria/ConsumidorDeEventos.cs</span><pre class="code-editor">/// Consome uma fila e chama o manipulador para cada mensagem.
+///
+///  - CONFIRMAÇÃO MANUAL (ack): a mensagem só sai da fila depois que o manipulador terminou sem erro.
+///    Se o processo cair no meio, o RabbitMQ entrega de novo. Por isso a entrega é &quot;pelo menos uma vez&quot;
+///    e o manipulador PRECISA ser idempotente.                         // ← por isso a fase 4
+///  - RETRY: se o manipulador falhar, a mensagem vai para a fila de retry, espera e volta. // ← tentativas 1, 2, 3
+///  - DEAD LETTER: na última tentativa, ela é rejeitada e vai para a fila .dlq.         // ← notificacoes.dlq
+public sealed class ConsumidorDeEventos&lt;TManipulador&gt;(...) : BackgroundService</pre></div><p class="trecho-obs"><strong>O que observar:</strong> as três regras que você vai ver nos logs: a mensagem só sai da fila com ack, falhas voltam pela fila de retry, e na última tentativa vão para a <code>.dlq</code>.</p></details>
     <p>No <code>docker-compose.yml</code>, no serviço <code>notificacoes</code>, troque <code>Notificacoes__SimularFalha: "false"</code> por <code>"true"</code> e aplique:</p>
     <div class="code-editor-wrap"><span class="code-filepath">terminal do VS Code (bash), na pasta paguai</span><button class="copy-btn" onclick="copyCode(this)">📋 Copiar</button><pre class="code-editor"># Recria Notificações para ler a configuração nova
 docker compose up -d notificacoes
@@ -284,6 +300,20 @@ docker compose exec rabbitmq rabbitmqctl set_parameter shovel reprocessar-notifi
     </ol>
     <div class="esperado"><strong>✅ Resultado esperado:</strong> a dead letter volta a <strong>0</strong>, e os dois e-mails daquele PIX chegam no <a class="ext" href="https://mailpit.axllent.org/" target="_blank" rel="noopener">Mailpit</a>. Nenhum aviso se perdeu: ele só esperou alguém corrigir o problema.</div>
     <div class="na-empresa"><strong>🏢 Na empresa</strong>Uma dead letter com mensagens é um alarme: alguém precisa ser avisado (Sprint 10, observabilidade). Antes de reprocessar, o time descobre a causa; reprocessar sem corrigir só manda a mensagem de volta para a dead letter. E reprocessar pode entregar de novo algo que já tinha dado certo, por isso a idempotência importa.</div>
+    <p class="mt-3">Por que o reprocessamento não manda e-mail duplicado? Veja em <code>src/PagUai.Notificacoes/AoAprovarPagamento.cs</code>:</p>
+    <details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>AoAprovarPagamento.cs</code> · tag <code>sprint-03</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-03/src/PagUai.Notificacoes/AoAprovarPagamento.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Notificacoes/AoAprovarPagamento.cs</span><pre class="code-editor">public async Task TratarAsync(EventoRecebido evento, CancellationToken ct)
+{
+    …
+    // IDEMPOTÊNCIA: o mesmo evento pode chegar mais de uma vez. Já foi tratado? Não faz nada.
+    if (await db.EventosProcessados.AnyAsync(e =&gt; e.EventoId == evento.Id, ct))   // ← procura o id do evento
+    {
+        logger.LogInformation(&quot;Evento {Id} já processado. Ignorado...&quot;, evento.Id);
+        return;                                                                   // ← não envia de novo
+    }
+    … envia os e-mails …
+    db.EventosProcessados.Add(new EventoProcessado { EventoId = evento.Id, Tipo = evento.Tipo }); // ← marca como tratado
+    await db.SaveChangesAsync(ct);
+}</pre></div><p class="trecho-obs"><strong>O que observar:</strong> o <code>id</code> do envelope é guardado depois de tratar o evento. Se a mesma mensagem chegar de novo, ela é ignorada. É a idempotência que o "pelo menos uma vez" exige.</p></details>
     <label class="check-passo"><input type="checkbox" data-passo="s3-reprocessar" onchange="marcarPasso(this)"> Reprocessei a dead letter</label>
   </div>
 
