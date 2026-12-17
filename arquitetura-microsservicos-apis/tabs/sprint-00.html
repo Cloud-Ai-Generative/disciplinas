@@ -272,9 +272,46 @@ docker compose up -d</pre></div>
     <summary>1. Encontrar o acoplamento no código</summary>
     <p class="mt-2">Abra no VS Code e observe:</p>
     <ul style="margin-left:22px;line-height:1.8">
-      <li><code>src/PagUai.Api/Infra/PagUaiDbContext.cs</code>: um único <code>DbContext</code> com as tabelas de todos os módulos.</li>
-      <li><code>src/PagUai.Api/Modulos/Transferencias/TransferenciaService.cs</code>: o serviço chama o antifraude, grava as tabelas do Extrato e envia as notificações, tudo na mesma transação.</li>
-      <li><code>src/PagUai.Api/Modulos/Cobrancas/CobrancasEndpoints.cs</code>: o módulo de Cobranças usa por dentro o serviço de Transferências.</li>
+      <li><code>src/PagUai.Api/Infra/PagUaiDbContext.cs</code>: um único <code>DbContext</code> com as tabelas de todos os módulos.<details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>PagUaiDbContext.cs</code> · tag <code>sprint-00</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-00/src/PagUai.Api/Infra/PagUaiDbContext.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Api/Infra/PagUaiDbContext.cs</span><pre class="code-editor">/// UM único DbContext para TODOS os módulos.
+/// DOR PROPOSITAL (Sprint 1): qualquer módulo consegue ler e escrever as tabelas de qualquer outro.
+public class PagUaiDbContext(DbContextOptions&lt;PagUaiDbContext&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Conta&gt; Contas =&gt; Set&lt;Conta&gt;();                        // ← Contas
+    public DbSet&lt;Transferencia&gt; Transferencias =&gt; Set&lt;Transferencia&gt;(); // ← Transferências
+    public DbSet&lt;Cobranca&gt; Cobrancas =&gt; Set&lt;Cobranca&gt;();               // ← Cobranças
+    public DbSet&lt;AnaliseAntifraude&gt; AnalisesAntifraude =&gt; Set&lt;AnaliseAntifraude&gt;(); // ← Antifraude
+    public DbSet&lt;Lancamento&gt; Lancamentos =&gt; Set&lt;Lancamento&gt;();         // ← Extrato
+    public DbSet&lt;Notificacao&gt; Notificacoes =&gt; Set&lt;Notificacao&gt;();      // ← Notificações
+    …
+}</pre></div><p class="trecho-obs"><strong>O que observar:</strong> as tabelas dos seis módulos estão no mesmo lugar. Nada impede que um módulo leia ou grave a tabela de outro; é isso que a Sprint 1 vai separar.</p></details></li>
+      <li><code>src/PagUai.Api/Modulos/Transferencias/TransferenciaService.cs</code>: o serviço chama o antifraude, grava as tabelas do Extrato e envia as notificações, tudo na mesma transação.<details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>TransferenciaService.cs</code> · tag <code>sprint-00</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-00/src/PagUai.Api/Modulos/Transferencias/TransferenciaService.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Api/Modulos/Transferencias/TransferenciaService.cs</span><pre class="code-editor">public async Task&lt;Transferencia&gt; TransferirAsync(...)
+{
+    var transacaoPropria = db.Database.CurrentTransaction is null
+        ? await db.Database.BeginTransactionAsync(ct) // ← abre UMA transação
+        : null;
+    …
+    // 1. Antifraude em processo (síncrono).
+    var analise = await antifraude.AnalisarAsync(...); // ← chama o Antifraude
+    …
+    // 2. Movimenta saldos e grava o extrato diretamente.
+    db.Lancamentos.Add(new Lancamento { ... });  // ← grava a tabela do Extrato
+    …
+    // 3. Notificação dentro da transação.
+    await notificacoes.NotificarAsync(...);      // ← se o e-mail falhar...
+    await db.SaveChangesAsync(ct);
+    await transacaoPropria.CommitAsync(ct);      // ← ...o PIX inteiro é desfeito
+}</pre></div><p class="trecho-obs"><strong>O que observar:</strong> os três módulos rodam dentro da mesma transação. Se a notificação falhar, nada é gravado: é o erro 500 com o saldo intacto que você viu na fase 4.</p></details></li>
+      <li><code>src/PagUai.Api/Modulos/Cobrancas/CobrancasEndpoints.cs</code>: o módulo de Cobranças usa por dentro o serviço de Transferências.<details class="trecho"><summary>📄 Ver o trecho</summary><div class="trecho-cab"><code>CobrancasEndpoints.cs</code> · tag <code>sprint-00</code> · <a class="ext" href="https://github.com/Cloud-Ai-Generative/paguai/blob/sprint-00/src/PagUai.Api/Modulos/Cobrancas/CobrancasEndpoints.cs" target="_blank" rel="noopener">Abrir no GitHub ↗</a></div><div class="code-editor-wrap"><span class="code-filepath">src/PagUai.Api/Modulos/Cobrancas/CobrancasEndpoints.cs</span><pre class="code-editor">grupo.MapPost(&quot;/{id:guid}/pagar&quot;, async (..., TransferenciaService transferencias, ...) =&gt; // ← usa o serviço de outro módulo
+{
+    …
+    // Uma transação para tudo: a transferência e a baixa da cobrança.
+    await using var transacao = await db.Database.BeginTransactionAsync(ct);
+    var transferencia = await transferencias.TransferirAsync(...);     // ← chama Transferências por dentro
+    …
+    cobranca.Status = StatusCobranca.Paga;
+    await db.SaveChangesAsync(ct);
+    await transacao.CommitAsync(ct);
+})</pre></div><p class="trecho-obs"><strong>O que observar:</strong> Cobranças recebe o <code>TransferenciaService</code> e chama o interior de Transferências. Um módulo depende do código interno de outro: na Sprint 1, essa chamada passa a usar um contrato público.</p></details></li>
     </ul>
   </details>
   <details class="aprofundamento">
