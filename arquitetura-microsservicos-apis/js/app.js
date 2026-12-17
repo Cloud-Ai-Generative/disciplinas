@@ -114,11 +114,11 @@ const TERMINAIS={
     dica:'⌨️ Para abrir o terminal do Ubuntu: o atalho <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, ou procure "Terminal" na lista de aplicativos.'}};
 const DICA_BASH=' No Windows, confira que é o <strong>Git Bash</strong>: o nome <code>bash</code> aparece no painel do terminal, à direita. O <code>$</code> no começo das linhas só indica um comando do terminal: não digite o <code>$</code>, e o botão 📋 Copiar já deixa ele de fora. Nos próximos blocos, o atalho fica ao lado do nome do terminal.';
 function tipoTerminal(t){if(t.startsWith('powershell como administrador'))return 'admin';if(t.startsWith('terminal do ubuntu'))return 'ubuntu';if(t.startsWith('terminal'))return 'vscode';return '';}
-function promptBash(pre){if(pre.dataset.prompt)return;pre.dataset.prompt='1';const html=pre.innerHTML.split('\n');const linhas=pre.textContent.split('\n');let cont=false;pre.textContent='';
-  linhas.forEach((l,i)=>{const sp=document.createElement('span');if(html.length===linhas.length&&/data-v=/.test(html[i]))sp.innerHTML=html[i];else sp.textContent=l;const cmd=l.trim()&&!l.trim().startsWith('#')&&!cont;sp.className=cmd?'ln cmd':'ln';pre.appendChild(sp);if(i<linhas.length-1)pre.appendChild(document.createTextNode('\n'));cont=/\\\s*$/.test(l);});}
+function promptBash(pre,semPrompt){if(pre.dataset.prompt)return;pre.dataset.prompt='1';const html=pre.innerHTML.split('\n');const linhas=pre.textContent.split('\n');let cont=false;pre.textContent='';
+  linhas.forEach((l,i)=>{const sp=document.createElement('span');if(html.length===linhas.length&&/data-v=/.test(html[i]))sp.innerHTML=html[i];else sp.textContent=l;const com=l.trim().startsWith('#');const cmd=!semPrompt&&l.trim()&&!com&&!cont;sp.className=cmd?'ln cmd':(com?'ln coment':'ln');pre.appendChild(sp);if(i<linhas.length-1)pre.appendChild(document.createTextNode('\n'));cont=/\\\s*$/.test(l);});}
 function dicasTerminal(c){const vistos={};
   c.querySelectorAll('.code-editor-wrap').forEach(w=>{const l=w.querySelector('.code-filepath');if(!l||l.dataset.term)return;const t=l.textContent.trim().toLowerCase();const k=tipoTerminal(t);if(!k)return;l.dataset.term=k;
-    const bash=t.includes('(bash)')||k==='ubuntu';const pre=w.querySelector('pre.code-editor');if(bash&&pre)promptBash(pre);
+    const bash=t.includes('(bash)')||k==='ubuntu';const pre=w.querySelector('pre.code-editor');if(pre)promptBash(pre,!bash);
     const so=(w.closest('.so[data-so]')||{dataset:{}}).dataset.so||'todos';const chave=k+(bash?'-bash':'');
     const primeiro=!vistos[chave+'|todos']&&!vistos[chave+'|'+so];vistos[chave+'|'+so]=1;
     const T=TERMINAIS[k];const txt=document.createElement('span');txt.className='fp-txt';txt.textContent=l.textContent;l.textContent='';l.appendChild(txt);
