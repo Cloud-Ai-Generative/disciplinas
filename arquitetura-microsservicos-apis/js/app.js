@@ -314,13 +314,19 @@ function aplicarDados(c){const d=lerDados();if(!d.nome){const n=(lerPerfil().nom
 /* ── Caminho de volta: link para outra aba guarda a origem (Regra fixa: didática, item c) ── */
 let voltaOrigem=null;
 function rotuloOrigem(el){const p=el.closest('.tab-panel');const btn=p&&document.querySelector('.tab-btn[data-tab="'+p.id+'"]');let r=btn?btn.textContent.replace(/em breve/,'').replace(/\s+/g,' ').trim():'';
-  const sb=el.closest('.step-box');const h=sb&&sb.querySelector('h4');if(h)r+=' · '+h.textContent.replace(/⏱️.*$/,'').replace(/\s+/g,' ').trim();return r;}
+  r=r.replace(/^(\d+)\s*/,'Sprint $1 · ');
+  const sb=el.closest('.step-box');const h=sb&&sb.querySelector('h4');
+  if(h){let t=h.textContent.replace(/⏱️.*$/,'').replace(/\s+/g,' ').trim();const m=t.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);if(m)t=(p&&p.id==='ambiente'?'passo ':'fase ')+m[1]+': '+m[2];r+=' · '+t;}
+  return r;}
 function mostrarVolta(o){let b=document.getElementById('barra-volta');if(!o){if(b)b.hidden=true;return;}
   if(!b){b=document.createElement('button');b.id='barra-volta';b.type='button';b.onclick=()=>history.back();document.body.appendChild(b);}
   b.textContent='↩ Voltar para '+o.rot;b.hidden=false;}
-document.addEventListener('click',e=>{const a=e.target.closest('a.btn-ir:not(.desce)');if(!a)return;const p=a.closest('.tab-panel');if(!p)return;
-  voltaOrigem={tab:p.id,y:window.scrollY,rot:rotuloOrigem(a)};
+document.addEventListener('click',e=>{const a=e.target.closest('a.btn-ir, a.mapa-cx');if(!a)return;const p=a.closest('.tab-panel');if(!p)return;
+  const rot=a.closest('.mapa-sprint')?'o mapa da sprint':a.closest('.mapa')?'o diagrama':rotuloOrigem(a);
+  a.dataset.voltaId=a.dataset.voltaId||('v'+Date.now());voltaOrigem={tab:p.id,y:window.scrollY,rot:rot,el:a.dataset.voltaId};
   try{history.replaceState({volta:voltaOrigem},'','#'+p.id);history.pushState({destino:1},'',location.hash);}catch(err){}
   setTimeout(()=>mostrarVolta(voltaOrigem),50);},true);
 document.addEventListener('click',e=>{if(e.target.closest('.tab-btn'))mostrarVolta(null);});
-window.addEventListener('popstate',e=>{const o=e.state&&e.state.volta;if(!o)return;mostrarVolta(null);switchTab(o.tab);setTimeout(()=>window.scrollTo({top:o.y,behavior:'smooth'}),400);});
+window.addEventListener('popstate',e=>{const o=e.state&&e.state.volta;if(!o)return;mostrarVolta(null);const atual=document.querySelector('.tab-panel.active');if(!atual||atual.id!==o.tab){switchTab(o.tab);setTimeout(()=>voltarAoPonto(o),400);}else{voltarAoPonto(o);}});
+
+function voltarAoPonto(o){const el=o.el&&document.querySelector('[data-volta-id="'+o.el+'"]');if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('ancora-destaque');setTimeout(()=>el.classList.remove('ancora-destaque'),1800);}else window.scrollTo({top:o.y,behavior:'smooth'});}
