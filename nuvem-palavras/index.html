@@ -66,12 +66,17 @@ input::placeholder{color:#5a659a;opacity:1}
 .aviso-demo{position:relative;z-index:4;background:var(--luz);color:var(--tinta);font-weight:700;font-size:.95rem;padding:.4rem 1rem;text-align:center}
 
 /* Criar */
-.criar{display:grid;grid-template-columns:minmax(320px,30rem) 1fr;gap:clamp(1.5rem,4vw,4rem);padding:clamp(1.25rem,4vw,4rem);min-height:100dvh;align-items:center}
-.criar h1{font-size:clamp(2.5rem,5vw,4.25rem);font-weight:900}
+.criar{display:grid;grid-template-columns:minmax(320px,30rem) 1fr;gap:clamp(1.5rem,4vw,4rem);padding:clamp(1.25rem,3.5vh,3rem) clamp(1.25rem,4vw,4rem);min-height:100dvh;align-items:center}
+.criar h1{font-size:clamp(2.4rem,4.1vw,3.45rem);font-weight:900}
 .criar .intro{margin:.9rem 0 1.6rem;font-size:1.1875rem;max-width:32ch}
 .campo{margin-bottom:1rem}
 .criar .amostra{align-self:stretch;min-height:44vh}
-.recentes{margin-top:1.4rem}
+.entrar{border-top:2px dashed rgb(255 255 255/.35);padding-top:1rem}
+.entrar div{display:flex;gap:.55rem}
+.entrar input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.entrar input::placeholder{font-weight:500}
+.entrar button{flex:none}
+.recentes{margin-top:.4rem}
 .recentes h2{font-size:1.125rem;margin-bottom:.4rem}
 .recentes ul{list-style:none;margin:0;padding:0}
 .recentes li{display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.35rem 0}
@@ -670,6 +675,11 @@ function telaCriar() {
       <div class="linha"><button class="principal">Criar nuvem</button><a class="botao discreto" href="${esc(linkNuvem(DEMO))}">Ver um exemplo</a></div>
       <p class="erro" id="erro" role="alert"></p>
     </form>
+    <form class="entrar" novalidate>
+      <label for="cod">Tem um código? Entre na nuvem</label>
+      <div><input id="cod" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="K7M4XP" aria-describedby="erro-cod"><button>Entrar</button></div>
+      <p class="erro" id="erro-cod" role="alert"></p>
+    </form>
     <div class="recentes" hidden><h2>Suas nuvens abertas</h2><ul></ul></div>
   </section><div class="amostra" aria-hidden="true"></div></main>` + AUTOR;
   const f1 = $('#f1'), f2 = $('#f2'), erro = $('#erro'), botao = $('form button');
@@ -684,6 +694,22 @@ function telaCriar() {
   };
   amostra();
   f2.addEventListener('input', () => { if (nuvem.duas !== !!f2.value.trim()) amostra(); });
+
+  $('.entrar').onsubmit = async e => {
+    e.preventDefault();
+    const campo = $('#cod'), aviso = $('#erro-cod'), b = $('.entrar button');
+    // Aceita também o link inteiro colado no campo.
+    const codigo = (/codigo=([a-z0-9]+)/i.exec(campo.value)?.[1] || campo.value.replace(/[^a-z0-9]/gi, '')).toUpperCase();
+    if (codigo !== DEMO && codigo.length !== 6) { aviso.textContent = 'O código tem 6 letras e números.'; campo.focus(); return; }
+    aviso.textContent = ''; b.disabled = true; b.textContent = 'Entrando…';
+    const r = await pedir({ acao: 'ler', codigo }, 3);
+    if (r.ok) { location.href = linkPublico(codigo); return; }
+    b.disabled = false; b.textContent = 'Entrar';
+    aviso.textContent = r.erro === 'encerrada' ? 'Nenhuma nuvem aberta com esse código. Confira e tente de novo.' : 'Não deu para entrar. Confira a internet e tente de novo.';
+    campo.focus();
+  };
+  // Ao voltar do navegador, o botão não fica preso em "Entrando…".
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
   const lista = recentes();
   if (lista.length) {
