@@ -69,6 +69,7 @@ input::placeholder{color:#5a659a;opacity:1}
 .criar{display:grid;grid-template-columns:minmax(320px,30rem) 1fr;gap:clamp(1.5rem,4vw,4rem);padding:clamp(1.25rem,3.5vh,3rem) clamp(1.25rem,4vw,4rem);min-height:100dvh;align-items:center}
 .criar h1{font-size:clamp(2.4rem,4.1vw,3.45rem);font-weight:900}
 .criar .intro{margin:.9rem 0 1.6rem;font-size:1.1875rem;max-width:32ch}
+.recado{background:var(--luz);color:var(--tinta);font-weight:700;border-radius:14px;padding:.7rem 1rem;margin-bottom:1.1rem;line-height:1.35}
 .campo{margin-bottom:1rem}
 .criar .amostra{align-self:stretch;min-height:44vh}
 .entrar{border-top:2px dashed rgb(255 255 255/.35);padding-top:1rem}
@@ -123,7 +124,7 @@ input::placeholder{color:#5a659a;opacity:1}
 .convite{display:flex;gap:.9rem;align-items:center}
 .convite .qr{width:112px;padding:8px;border-radius:12px;flex:none}
 .convite strong{font-size:1.5rem;font-weight:900;letter-spacing:.06em;display:block;line-height:1.2}
-.convite p{line-height:1.3}
+.convite p{line-height:1.3;max-width:34rem}
 .numeros{display:block;font-variant-numeric:tabular-nums}
 .camada{position:relative;z-index:4}
 main.ver{z-index:auto;min-height:0}
@@ -138,6 +139,7 @@ main.ver{z-index:auto;min-height:0}
 .painel li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.25rem 0;border-bottom:1px solid #d5dcf3}
 .painel li span{overflow-wrap:anywhere;min-width:0}
 .painel li button{background:#e3e9fb;min-height:44px;padding:.35rem .8rem;flex:none}
+.painel div>p{margin-bottom:.6rem}
 .painel .topo{display:flex;justify-content:space-between;align-items:center}
 .painel .fechar{background:#e3e9fb}
 .painel .erro{color:#a3243a}
@@ -667,6 +669,7 @@ const AUTOR = `<footer class="autor"><p><svg aria-hidden="true" fill="currentCol
 function telaCriar() {
   document.title = 'Nuvem de palavras ao vivo para suas aulas';
   app.innerHTML = barraDemo() + `<main class="criar"><section>
+    <p class="recado" role="status" hidden></p>
     <h1>Nuvem de palavras</h1>
     <p class="intro">Escreva uma ou duas frases, compartilhe o link e veja as palavras chegarem. A nuvem dura 24 horas.</p>
     <form novalidate>
@@ -682,6 +685,12 @@ function telaCriar() {
     </form>
     <div class="recentes" hidden><h2>Suas nuvens abertas</h2><ul></ul></div>
   </section><div class="amostra" aria-hidden="true"></div></main>` + AUTOR;
+  const recado = { '#encerrada': 'Nuvem encerrada. Ninguém mais consegue enviar palavras.', '#indisponivel': 'Esta nuvem já terminou ou o código está incorreto. Confira e tente de novo.' }[location.hash];
+  if (recado) {
+    history.replaceState(null, '', location.pathname);
+    $('.recado').hidden = false; $('.recado').textContent = recado;
+  }
+  const semNuvem = recado && recado.startsWith('Esta');
   const f1 = $('#f1'), f2 = $('#f2'), erro = $('#erro'), botao = $('form button');
 
   // A amostra se divide em duas nuvens quando a segunda frase é escrita.
@@ -708,6 +717,7 @@ function telaCriar() {
     aviso.textContent = r.erro === 'encerrada' ? 'Nenhuma nuvem aberta com esse código. Confira e tente de novo.' : 'Não deu para entrar. Confira a internet e tente de novo.';
     campo.focus();
   };
+  if (semNuvem) $('#cod').focus();
   // Ao voltar do navegador, o botão não fica preso em "Entrando…".
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
@@ -762,13 +772,12 @@ function telaPronta(n) {
 }
 
 function telaFim(tipo) {
+  // Nuvem encerrada ou código incorreto: volta ao início, que explica e deixa tentar outro código.
+  if (tipo !== 'conexao') { location.replace(base + '#indisponivel'); return; }
   document.body.className = '';
   nuvem.elPalco = nuvem.area = null; nuvem.p.clear(); nuvem.g.clearRect(0, 0, nuvem.w, nuvem.h);
-  const semRede = tipo === 'conexao';
-  app.innerHTML = `<main class="fim"><h1>${semRede ? 'A nuvem não carregou' : 'Nuvem encerrada'}</h1>
-    <p>${semRede ? 'Confira a internet e tente de novo.' : 'Cada nuvem dura 24 horas. Esta já terminou, ou o código do link está incorreto.'}</p>
-    ${semRede ? '<button class="principal">Tentar de novo</button>' : `<a class="botao principal" href="${esc(base)}">Criar uma nova nuvem</a>`}</main>`;
-  if (semRede) $('.fim button').onclick = () => location.reload();
+  app.innerHTML = `<main class="fim"><h1>A nuvem não carregou</h1><p>Confira a internet e tente de novo.</p><button class="principal">Tentar de novo</button></main>`;
+  $('.fim button').onclick = () => location.reload();
 }
 
 const MENSAGENS = {
@@ -846,7 +855,7 @@ async function telaVer(codigo, admin) {
   app.innerHTML = (demo ? '<p class="aviso-demo">Demonstração: palavras só neste aparelho</p>' : '') + `<main class="ver ${duas ? '' : 'uma'}">
     <h1 class="frase f1 ${r.frase1.length > 60 ? 'longa' : ''} ${duas ? 'duas-cores' : ''}">${esc(r.frase1)}</h1>${duas ? `<h2 class="frase f2 duas-cores ${r.frase2.length > 60 ? 'longa' : ''}">${esc(r.frase2)}</h2>` : ''}
     <div class="palco"><p class="vazia" hidden>A nuvem está vazia. Envie a primeira palavra.</p></div>
-    <div class="pe camada"><div class="convite"><div class="qr">${svgQR(pub)}</div><p>Envie sua palavra${codigo === DEMO ? '' : ` com o código <strong>${esc(codigo)}</strong>`}<span class="numeros" role="status"></span></p></div>
+    <div class="pe camada"><div class="convite"><div class="qr">${svgQR(pub)}</div><p><span class="chamada">Envie sua palavra${codigo === DEMO ? '' : ` com o código <strong>${esc(codigo)}</strong>`}</span><span class="numeros" role="status"></span></p></div>
       <div class="linha"><a class="botao principal" href="${esc(pub)}">Enviar palavra</a><button id="replay">Ver replay</button><button id="baixar">Baixar imagem</button><button id="cheia" class="discreto">Tela cheia</button>${r.admin ? '<button id="gerenciar">Gerenciar</button>' : ''}</div></div>
     <ul class="so-leitor" aria-label="Palavras da nuvem"></ul></main>
     <div class="balao" hidden></div>
@@ -858,10 +867,11 @@ async function telaVer(codigo, admin) {
   nuvem.origem = () => { const b = qr.getBoundingClientRect(); return b.width ? { x: b.left + b.width / 2, y: b.top } : { x: innerWidth / 2, y: innerHeight }; };
 
   let fim = Date.now() + r.resta, replay = null, falhas = 0, relogio;
+  let acabou = false;
   const mostrarNumeros = () => {
     if (replay) return;
     const n = contar(r).size;
-    const t = `${n} ${n === 1 ? 'palavra' : 'palavras'}${n > MAX_NA_TELA ? ` (na tela, as ${MAX_NA_TELA} mais enviadas)` : ''}, termina em ${tempo(fim - Date.now())}`;
+    const t = acabou ? `Nuvem encerrada com ${n} ${n === 1 ? 'palavra' : 'palavras'}. Baixe a imagem para guardar: ao fechar esta página, ela não volta.` : `${n} ${n === 1 ? 'palavra' : 'palavras'}${n > MAX_NA_TELA ? ` (na tela, as ${MAX_NA_TELA} mais enviadas)` : ''}, termina em ${tempo(fim - Date.now())}`;
     if (numeros.textContent !== t) numeros.textContent = t;
   };
   const atualizar = opc => {
@@ -876,9 +886,20 @@ async function telaVer(codigo, admin) {
   };
   atualizar({ gota: false, intervalo: Math.min(60, 1500 / Math.max(1, r.palavras.length)) });
 
+  // Quando o tempo acaba, a nuvem continua na tela para a turma ver e salvar.
+  const encerrarTela = () => {
+    if (acabou) return;
+    acabou = true; parar(); r.admin = false;
+    fecharBalao(); painel.hidden = true;
+    $('.convite .qr').hidden = $('.convite .chamada').hidden = true;
+    if ($('#gerenciar')) $('#gerenciar').hidden = true;
+    const b = $('.pe a.principal'); b.href = base; b.textContent = 'Voltar ao início';
+    $('.vazia').textContent = 'Esta nuvem terminou sem palavras.';
+    mostrarNumeros();
+  };
   const buscar = async () => {
     const q = await pedir({ acao: 'ler', codigo, admin, v: r.v }, 1);
-    if (!q.ok) { if (q.erro === 'encerrada') { parar(); telaFim(q.erro); return false; } falhas++; if (falhas > 3) numeros.textContent = 'Sem conexão. Tentando de novo…'; return true; }
+    if (!q.ok) { if (q.erro === 'encerrada' || fim < Date.now()) { encerrarTela(); return false; } falhas++; if (falhas > 3) numeros.textContent = 'Sem conexão. Tentando de novo…'; return true; }
     falhas = 0; fim = Date.now() + q.resta;
     if (!q.igual) { const novas = q.ev.length - r.ev.length; r = q; atualizar({ intervalo: Math.min(320, 3500 / Math.max(1, novas)) }); } else mostrarNumeros();
     return true;
@@ -888,7 +909,7 @@ async function telaVer(codigo, admin) {
   let vivo = true, buscando = false;
   const ciclo = async () => {
     clearTimeout(relogio);
-    if (!vivo || buscando || document.hidden) return;
+    if (!vivo || acabou || buscando || document.hidden) return;
     buscando = true; const segue = await buscar(); buscando = false;
     if (segue && vivo) relogio = setTimeout(ciclo, ritmo());
   };
@@ -948,7 +969,7 @@ async function telaVer(codigo, admin) {
     painel.innerHTML = `<div class="topo"><h2>Gerenciar</h2><button class="fechar">Fechar</button></div><p class="erro" role="alert" hidden></p>
       ${(r.apagadas || []).length ? `<div><h3>Apagadas</h3><ul>${r.apagadas.map(([k, t]) => item(k, t, 'restaurar')).join('')}</ul></div>` : ''}
       <div><h3>Na nuvem</h3>${m.length ? `<ul>${m.map(([k, c]) => item(k, c.t + (c.a + c.b > 1 ? ` (${c.a + c.b}x)` : ''), 'apagar')).join('')}</ul>` : '<p>Nenhuma palavra ainda.</p>'}</div>
-      <div><h3>Encerrar antes das 24 horas</h3><button class="perigo encerrar">Encerrar nuvem</button></div>`;
+      <div><h3>Encerrar antes das 24 horas</h3><p>Baixe a imagem antes, se quiser guardar a nuvem.</p><button class="perigo encerrar">Encerrar nuvem</button></div>`;
     painel.scrollTop = rol;
   }
   const bg = $('#gerenciar');
@@ -964,7 +985,7 @@ async function telaVer(codigo, admin) {
         if (!b.dataset.certeza) { b.dataset.certeza = 1; b.textContent = 'Encerrar para todos, sem volta'; return; }
         b.disabled = true;
         const q = await pedir({ acao: 'encerrar', codigo, admin });
-        if (q.ok) { parar(); guarda.por('recentes', guarda.ler('recentes', []).filter(n => n.codigo !== codigo)); telaFim('encerrada'); }
+        if (q.ok) { parar(); guarda.por('recentes', guarda.ler('recentes', []).filter(n => n.codigo !== codigo)); location.replace(base + '#encerrada'); }
         else { er.hidden = false; er.textContent = 'A nuvem não foi encerrada. Tente de novo.'; b.disabled = false; }
       }
     };
