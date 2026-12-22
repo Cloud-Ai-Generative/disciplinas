@@ -19,7 +19,18 @@ Transforme o sumário da sua aula em uma aula interativa, com metodologias ativa
 
 **[Criar uma aula](https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html)** | [Ver aulas prontas](https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html#galeria)
 
-## Aulas e disciplinas
+## Disciplinas em destaque
+
+Cada aula tem conteúdo e uma página de prática.
+
+| Disciplina | O que você encontra | Aulas |
+|---|---|---|
+| ☁️ **[Computação em Nuvem](https://cloud-ai-generative.github.io/disciplinas/computacao-nuvem/)** | Conceitos fundamentais, provedores e arquiteturas de serviços em nuvem | 10 aulas |
+| 💻 **[Sistemas Operacionais](https://cloud-ai-generative.github.io/disciplinas/sistemas-operacionais/)** | Processos, memória, sistemas de arquivos, escalonamento de CPU e segurança | 10 aulas |
+| 🧠 **[Inteligência Artificial](https://cloud-ai-generative.github.io/disciplinas/Inteligencia-artificial/)** | Conceitos fundamentais e aplicações práticas da IA | 6 aulas (5 a 10) |
+| ⚙️ **[Desenvolvimento Back-End](https://cloud-ai-generative.github.io/disciplinas/desenvolvimento-back-end/)** | Programação no servidor, banco de dados, APIs, autenticação e segurança | 10 aulas |
+
+## Outras aulas e projetos
 
 - [🐍 Python](python/python.md)
 - [🤝 Desenvolvimento Back-end: API de doações Vila Esperança](https://cloud-ai-generative.github.io/disciplinas/desenvolvimento-back-end-senac/)
