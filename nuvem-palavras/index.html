@@ -69,6 +69,13 @@ input::placeholder{color:#5a659a;opacity:1}
 .criar{display:grid;grid-template-columns:minmax(320px,30rem) 1fr;gap:clamp(1.5rem,4vw,4rem);padding:clamp(1.25rem,3.5vh,3rem) clamp(1.25rem,4vw,4rem);min-height:100dvh;align-items:center}
 .criar h1{font-size:clamp(2.4rem,4.1vw,3.45rem);font-weight:900}
 .criar .intro{margin:.9rem 0 1.6rem;font-size:1.1875rem;max-width:32ch}
+.quem-e{margin-bottom:1rem}
+.quem-e summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;list-style:none}
+.quem-e summary::-webkit-details-marker{display:none}
+.quem-e summary::before{content:'+';font-size:1.4rem;line-height:1;width:1rem;text-align:center;color:var(--luz)}
+.quem-e[open] summary::before{content:'−'}
+.quem-e summary small{font-weight:500;font-size:.95rem;opacity:.85}
+.quem-e p{font-size:1rem;margin-top:-.3rem}
 .recado{background:var(--luz);color:var(--tinta);font-weight:700;border-radius:14px;padding:.7rem 1rem;margin-bottom:1.1rem;line-height:1.35}
 .campo{margin-bottom:1rem}
 .criar .amostra{align-self:stretch;min-height:44vh}
@@ -113,9 +120,12 @@ input::placeholder{color:#5a659a;opacity:1}
 .dica{font-size:1rem}
 
 /* Ver */
-.ver{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:'f1 f2' 'palco palco' 'pe pe';padding:clamp(.8rem,2vw,1.6rem);gap:.6rem 1.5rem;pointer-events:none}
+.ver{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:'quem quem' 'f1 f2' 'palco palco' 'pe pe';padding:clamp(.8rem,2vw,1.6rem);gap:.6rem 1.5rem;pointer-events:none}
 .ver>*>*{pointer-events:auto}
 .ver .frase{text-align:center;font-size:clamp(1.25rem,2.9vw,2.6rem);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.quem{font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.3}
+.participar .quem{font-size:1.125rem;margin-bottom:-.4rem}
+.ver .quem{grid-area:quem;font-size:clamp(1rem,1.35vw,1.3rem)}
 .ver .f1{grid-area:f1}.ver .f2{grid-area:f2}
 .ver.uma .f1{grid-column:1/-1}
 .ver .f1.duas-cores{color:var(--azul)}
@@ -156,6 +166,7 @@ main.ver{z-index:auto;min-height:0}
 #app:has(.autor) main{flex:1 0 auto;min-height:0;width:100%;margin:0 auto}
 .autor{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.25rem clamp(1.25rem,4vw,4rem);background:#141f4d;font-weight:700}
 .autor p,.autor nav{display:flex;align-items:center;gap:.6rem}
+.autor p{font-weight:500;line-height:1.25}
 .autor nav{gap:.2rem;margin-right:-11px}
 .autor svg{height:22px;width:auto;display:block;flex:none}
 .autor a{display:grid;place-items:center;min-width:44px;min-height:44px;color:var(--azul)}
@@ -167,11 +178,12 @@ main.ver{z-index:auto;min-height:0}
   .pronta{grid-template-columns:1fr}
 }
 @media (max-aspect-ratio:1/1){
-  .ver{grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto;grid-template-areas:'f1' 'palco' 'f2' 'pe'}
+  .ver{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto auto;grid-template-areas:'quem' 'f1' 'palco' 'f2' 'pe'}
 }
 @media (max-width:640px){
   .autor{gap:.4rem;font-size:1rem}
   .autor p{white-space:nowrap;gap:.5rem}
+  .autor b{display:block}
   .autor nav{gap:0}
   .convite .qr{display:none}
   .ver .pe{gap:.6rem}
@@ -261,9 +273,10 @@ const bancoLocal = {
     for (const c in todas) if (todas[c].exp <= agora) delete todas[c];
     if (p.acao === 'criar') {
       const f1 = limpar(p.frase1, 120), f2 = limpar(p.frase2, 120), codigo = 'D' + sorteio(5).toUpperCase(), admin = sorteio(24);
-      todas[codigo] = { f1, f2, exp: agora + 864e5, chave: admin, apagadas: [], ev: [] };
+      const q = { apresentador: limpar(p.apresentador, 60), instituicao: limpar(p.instituicao, 60) };
+      todas[codigo] = { ...q, f1, f2, exp: agora + 864e5, chave: admin, apagadas: [], ev: [] };
       guarda.por('demo', todas);
-      return { ok: true, codigo, admin, frase1: f1, frase2: f2, resta: 864e5 };
+      return { ok: true, ...q, codigo, admin, frase1: f1, frase2: f2, resta: 864e5 };
     }
     if (p.codigo === DEMO && !todas[DEMO]) {
       todas[DEMO] = { f1: DEMO_FRASES[0], f2: DEMO_FRASES[1], exp: agora + 864e5, chave: sorteio(24), apagadas: [],
@@ -280,7 +293,7 @@ const bancoLocal = {
         if (!(e[0] in ind)) { ind[e[0]] = palavras.length; palavras.push([e[0], e[4]]); }
         ev.push([ind[e[0]], e[1], e[2]]);
       });
-      return { ok: true, v: ev.length + ':' + n.apagadas.join(), frase1: n.f1, frase2: n.f2, resta: n.exp - agora, palavras, ev, admin,
+      return { ok: true, v: ev.length + ':' + n.apagadas.join(), frase1: n.f1, frase2: n.f2, resta: n.exp - agora, palavras, ev, admin, apresentador: n.apresentador, instituicao: n.instituicao,
         apagadas: admin ? n.apagadas.map(c => [c, (n.ev.find(e => e[0] === c) || [])[4] || c]) : undefined };
     }
     if (p.acao === 'enviar') {
@@ -627,7 +640,7 @@ class Nuvem {
     for (const w of this.p.values()) if (!w.saindo && w.mx && Math.abs(x - w.x) < w.mx && Math.abs(y - w.y) < w.my) achou = w;
     return achou;
   }
-  imagem(f1, f2) {
+  imagem(f1, f2, assina) {
     const L = 1920, e = L / Math.max(this.area.w, 700), topo = 190, rod = 90;
     const c = document.createElement('canvas'); c.width = L; c.height = Math.round(this.area.h * e + topo + rod + (this.duas && this.area.h > this.area.w * 1.05 ? 130 : 0));
     const g = c.getContext('2d'); pintarCeu(g, L, c.height);
@@ -644,6 +657,7 @@ class Nuvem {
     };
     if (!f2 || pe) titulo(f1, L / 2, topo / 2 + 10, L * .86, f2 ? CORES.a[0] : '#fff'); else { titulo(f1, L * .25, topo / 2 + 10, L * .44, CORES.a[0]); titulo(f2, L * .75, topo / 2 + 10, L * .44, CORES.b[0]); }
     if (f2 && pe) titulo(f2, L / 2, topo + this.area.h * e + 80, L * .86, CORES.b[0]);
+    if (assina) { let f = 34; do { g.font = `700 ${f}px ${FONTE}`; f -= 2; } while (g.measureText(assina).width > L * .9 && f > 16); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(assina, L / 2, c.height - 44); }
     g.save(); g.translate((L - this.area.w * e) / 2 - this.area.x * e, topo - this.area.y * e); g.scale(e, e);
     const d = this.destaque; this.destaque = null; this.desenhar(g); this.destaque = d; g.restore();
     return c;
@@ -663,11 +677,12 @@ const contar = (r, ate = Infinity) => {
 // Acima disso as letras ficariam pequenas demais: mostra as mais enviadas.
 const MAX_NA_TELA = 220;
 const maiores = m => m.size <= MAX_NA_TELA ? m : new Map([...m].sort((x, y) => y[1].a + y[1].b - x[1].a - x[1].b).slice(0, MAX_NA_TELA));
+const quem = r => [r.apresentador, r.instituicao].filter(Boolean).join(', ');
 const barraDemo = () => API_URL ? '' : '<p class="aviso-demo">Demonstração: palavras só neste aparelho</p>';
 const recentes = () => guarda.ler('recentes', []).filter(n => n.exp > Date.now() && !!n.demo === !API_URL);
 
 // Ícones: Font Awesome Free (CC BY 4.0)
-const AUTOR = `<footer class="autor"><p><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><path fill="currentColor" d="M192 384c53 0 96 43 96 96 0 17.7-14.3 32-32 32L32 512c-17.7 0-32-14.3-32-32 0-53 43-96 96-96l96 0zM544 32c35.3 0 64 28.7 64 64l0 288c0 33.1-25.2 60.4-57.5 63.7l-6.5 .3-211.1 0c-5.1-24.2-16.3-46.1-32.1-64l51.2 0 0-32c0-17.7 14.3-32 32-32l96 0c17.7 0 32 14.3 32 32l0 32 32 0 0-288-352 0 0 57.3c-14.8-6-31-9.3-48-9.3-5.4 0-10.8 .3-16 1l0-49c0-35.3 28.7-64 64-64l352 0zM144 352a80 80 0 1 1 0-160 80 80 0 1 1 0 160z"/></svg>Professor Wellington Cruz</p><nav aria-label="Redes do autor"><a href="https://www.linkedin.com/in/wellington-cruz-arquiteto-solucoes/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn do professor Wellington Cruz"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path fill="currentColor" d="M416 32L31.9 32C14.3 32 0 46.5 0 64.3L0 447.7C0 465.5 14.3 480 31.9 480L416 480c17.6 0 32-14.5 32-32.3l0-383.4C448 46.5 433.6 32 416 32zM135.4 416l-66.4 0 0-213.8 66.5 0 0 213.8-.1 0zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77zM384.3 416l-66.4 0 0-104c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9l0 105.8-66.4 0 0-213.8 63.7 0 0 29.2 .9 0c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9l0 117.2z"/></svg></a><a href="https://github.com/cloud-ai-Generative" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub do professor Wellington Cruz"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5l0 52C323 491.5 335.5 500 350.5 494 441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5l0-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21z"/></svg></a><a href="https://lattes.cnpq.br/6801791839011321" target="_blank" rel="noopener" title="Currículo Lattes" aria-label="Currículo Lattes do professor Wellington Cruz"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><path fill="currentColor" d="M48 195.8l209.2 86.1c9.8 4 20.2 6.1 30.8 6.1s21-2.1 30.8-6.1l242.4-99.8c9-3.7 14.8-12.4 14.8-22.1s-5.8-18.4-14.8-22.1L318.8 38.1C309 34.1 298.6 32 288 32s-21 2.1-30.8 6.1L14.8 137.9C5.8 141.6 0 150.3 0 160L0 456c0 13.3 10.7 24 24 24s24-10.7 24-24l0-260.2zm48 71.7L96 384c0 53 86 96 192 96s192-43 192-96l0-116.6-142.9 58.9c-15.6 6.4-32.2 9.7-49.1 9.7s-33.5-3.3-49.1-9.7L96 267.4z"/></svg></a></nav></footer>`;
+const AUTOR = `<footer class="autor"><p><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><path fill="currentColor" d="M192 384c53 0 96 43 96 96 0 17.7-14.3 32-32 32L32 512c-17.7 0-32-14.3-32-32 0-53 43-96 96-96l96 0zM544 32c35.3 0 64 28.7 64 64l0 288c0 33.1-25.2 60.4-57.5 63.7l-6.5 .3-211.1 0c-5.1-24.2-16.3-46.1-32.1-64l51.2 0 0-32c0-17.7 14.3-32 32-32l96 0c17.7 0 32 14.3 32 32l0 32 32 0 0-288-352 0 0 57.3c-14.8-6-31-9.3-48-9.3-5.4 0-10.8 .3-16 1l0-49c0-35.3 28.7-64 64-64l352 0zM144 352a80 80 0 1 1 0-160 80 80 0 1 1 0 160z"/></svg><span>Desenvolvido por <b>Professor Wellington Cruz</b></span></p><nav aria-label="Redes do autor"><a href="https://www.linkedin.com/in/wellington-cruz-arquiteto-solucoes/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn do professor Wellington Cruz"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path fill="currentColor" d="M416 32L31.9 32C14.3 32 0 46.5 0 64.3L0 447.7C0 465.5 14.3 480 31.9 480L416 480c17.6 0 32-14.5 32-32.3l0-383.4C448 46.5 433.6 32 416 32zM135.4 416l-66.4 0 0-213.8 66.5 0 0 213.8-.1 0zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77zM384.3 416l-66.4 0 0-104c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9l0 105.8-66.4 0 0-213.8 63.7 0 0 29.2 .9 0c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9l0 117.2z"/></svg></a><a href="https://github.com/cloud-ai-Generative" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub do professor Wellington Cruz"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5l0 52C323 491.5 335.5 500 350.5 494 441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5l0-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21z"/></svg></a><a href="https://lattes.cnpq.br/6801791839011321" target="_blank" rel="noopener" title="Currículo Lattes" aria-label="Currículo Lattes do professor Wellington Cruz"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><path fill="currentColor" d="M48 195.8l209.2 86.1c9.8 4 20.2 6.1 30.8 6.1s21-2.1 30.8-6.1l242.4-99.8c9-3.7 14.8-12.4 14.8-22.1s-5.8-18.4-14.8-22.1L318.8 38.1C309 34.1 298.6 32 288 32s-21 2.1-30.8 6.1L14.8 137.9C5.8 141.6 0 150.3 0 160L0 456c0 13.3 10.7 24 24 24s24-10.7 24-24l0-260.2zm48 71.7L96 384c0 53 86 96 192 96s192-43 192-96l0-116.6-142.9 58.9c-15.6 6.4-32.2 9.7-49.1 9.7s-33.5-3.3-49.1-9.7L96 267.4z"/></svg></a></nav></footer>`;
 
 function telaCriar() {
   document.title = 'Nuvem de palavras ao vivo para suas aulas';
@@ -678,6 +693,10 @@ function telaCriar() {
     <form novalidate>
       <div class="campo"><label for="f1">Primeira frase</label><input id="f1" maxlength="120" autocomplete="off" placeholder="O que te motiva?" aria-describedby="erro"></div>
       <div class="campo"><label for="f2">Segunda frase <small>(opcional)</small></label><input id="f2" maxlength="120" autocomplete="off" placeholder="O que te desafia?"></div>
+      <details class="quem-e"><summary>Adicionar seu nome e instituição <small>(opcional)</small></summary>
+        <div class="campo"><label for="ap">Seu nome</label><input id="ap" maxlength="60" autocomplete="name" placeholder="Prof.ª Ana Souza"></div>
+        <div class="campo"><label for="inst">Instituição ou evento</label><input id="inst" maxlength="60" autocomplete="organization" placeholder="Escola Vila Nova"></div>
+        <p>Aparece para todos que abrirem a nuvem e fica lembrado neste aparelho.</p></details>
       <div class="linha"><button class="principal">Criar nuvem</button><a class="botao discreto" href="${esc(linkNuvem(DEMO))}">Ver um exemplo</a></div>
       <p class="erro" id="erro" role="alert"></p>
     </form>
@@ -695,6 +714,10 @@ function telaCriar() {
   }
   const semNuvem = recado && recado.startsWith('Esta');
   const f1 = $('#f1'), f2 = $('#f2'), erro = $('#erro'), botao = $('form button');
+
+  const ap = $('#ap'), inst = $('#inst'), eu = guarda.ler('eu', {});
+  ap.value = eu.ap || ''; inst.value = eu.inst || '';
+  $('.quem-e').open = !!(ap.value || inst.value);
 
   // A amostra se divide em duas nuvens quando a segunda frase é escrita.
   nuvem.palco($('.amostra'));
@@ -754,13 +777,14 @@ function telaCriar() {
     if (!a && b) { a = b; b = ''; }
     if (!limpar(a, 120)) { erro.textContent = 'Escreva pelo menos uma frase.'; f1.focus(); return; }
     erro.textContent = ''; botao.disabled = true; botao.textContent = 'Criando…';
-    const r = await pedir({ acao: 'criar', frase1: a, frase2: b }, 1);
+    guarda.por('eu', { ap: ap.value.trim(), inst: inst.value.trim() });
+    const r = await pedir({ acao: 'criar', frase1: a, frase2: b, apresentador: ap.value, instituicao: inst.value }, 1);
     botao.disabled = false; botao.textContent = 'Criar nuvem';
     if (!r.ok) {
       erro.textContent = r.erro === 'limite' ? 'Muitas nuvens foram criadas agora há pouco. Tente de novo em uma hora.' : 'A nuvem não foi criada. Confira a internet e tente de novo.';
       return;
     }
-    const n = { codigo: r.codigo, admin: r.admin, f1: r.frase1, f2: r.frase2, exp: Date.now() + r.resta, demo: !API_URL };
+    const n = { codigo: r.codigo, admin: r.admin, f1: r.frase1, f2: r.frase2, exp: Date.now() + r.resta, demo: !API_URL, quem: quem(r) };
     guarda.por('recentes', [n, ...guarda.ler('recentes', []).filter(x => x.exp > Date.now())].slice(0, 12));
     telaPronta(n);
   };
@@ -771,7 +795,7 @@ function telaPronta(n) {
   const pub = linkPublico(n.codigo), sec = linkSecreto(n.codigo, n.admin);
   // No celular, abre o aplicativo; no computador, vai direto ao WhatsApp Web, sem a página intermediária.
   const celular = navigator.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const texto = `Participe da nuvem de palavras:\n\n*${n.f1}*${n.f2 ? `\n*${n.f2}*` : ''}\n\nEnvie suas palavras aqui:\n${pub}`;
+  const texto = `${n.quem ? n.quem + ' convida você para a nuvem de palavras:' : 'Participe da nuvem de palavras:'}\n\n*${n.f1}*${n.f2 ? `\n*${n.f2}*` : ''}\n\nEnvie suas palavras aqui:\n${pub}`;
   const zap = (celular ? 'https://wa.me/?text=' : 'https://web.whatsapp.com/send?text=') + encodeURIComponent(texto);
   app.innerHTML = barraDemo() + `<main class="pronta">
     <h1 tabindex="-1">Sua nuvem está pronta</h1>
@@ -809,7 +833,7 @@ async function telaParticipar(codigo) {
   const bloco = (f, i) => `<section class="pergunta ${i === 2 ? 'dois' : ''}"><h${i} id="q${i}">${esc(f)}</h${i}>
     <form data-f="${i}" novalidate><input aria-labelledby="q${i}" maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Digite sua palavra"><button>Enviar</button></form>
     <p class="retorno" role="status"></p><ul class="minhas" aria-label="Palavras que você enviou"></ul></section>`;
-  app.innerHTML = (ehDemo(codigo) ? '<p class="aviso-demo">Demonstração: palavras só neste aparelho</p>' : '') + `<main class="participar">${bloco(r.frase1, 1)}${r.frase2 ? bloco(r.frase2, 2) : ''}
+  app.innerHTML = (ehDemo(codigo) ? '<p class="aviso-demo">Demonstração: palavras só neste aparelho</p>' : '') + `<main class="participar">${quem(r) ? `<p class="quem">${esc(quem(r))}</p>` : ''}${bloco(r.frase1, 1)}${r.frase2 ? bloco(r.frase2, 2) : ''}
     <p class="dica">Envie quantas palavras quiser. Para mandar várias de uma vez, separe por vírgula.</p>
     <a class="botao principal" href="${esc(linkNuvem(codigo))}">Visualizar nuvem</a>
     <p class="dica">Qualquer pessoa com o link vê as palavras. Não escreva nomes completos, telefones ou outros dados pessoais.</p></main>` + AUTOR;
@@ -870,6 +894,7 @@ async function telaVer(codigo, admin) {
   document.title = r.frase1 + ' | Nuvem de palavras';
   const demo = ehDemo(codigo), duas = !!r.frase2, pub = linkPublico(codigo);
   app.innerHTML = (demo ? '<p class="aviso-demo">Demonstração: palavras só neste aparelho</p>' : '') + `<main class="ver ${duas ? '' : 'uma'}">
+    ${quem(r) ? `<p class="quem">${esc(quem(r))}</p>` : ''}
     <h1 class="frase f1 ${r.frase1.length > 60 ? 'longa' : ''} ${duas ? 'duas-cores' : ''}">${esc(r.frase1)}</h1>${duas ? `<h2 class="frase f2 duas-cores ${r.frase2.length > 60 ? 'longa' : ''}">${esc(r.frase2)}</h2>` : ''}
     <div class="palco"><p class="vazia" hidden>A nuvem está vazia. Envie a primeira palavra.</p></div>
     <div class="pe camada"><div class="convite"><div class="qr">${svgQR(pub)}</div><p><span class="chamada">Envie sua palavra${codigo === DEMO ? '' : ` com o código <strong>${esc(codigo)}</strong>`}</span><span class="numeros" role="status"></span></p></div>
@@ -950,7 +975,7 @@ async function telaVer(codigo, admin) {
     }, 60);
   };
   $('#baixar').onclick = () => {
-    nuvem.imagem(r.frase1, r.frase2).toBlob(b => {
+    nuvem.imagem(r.frase1, r.frase2, quem(r)).toBlob(b => {
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `nuvem-${codigo}.png`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     });
