@@ -132,7 +132,7 @@ input::placeholder{color:#5a659a;opacity:1}
 .ver .f2.duas-cores{color:var(--coral)}
 .ver .frase.longa{font-size:clamp(1.05rem,1.8vw,1.7rem)}
 .ver .palco{grid-area:palco;min-height:0;display:grid;place-items:center}
-.ver .vazia{text-align:center;font-size:1.25rem;max-width:26ch}
+.ver .vazia{align-self:start;margin-top:clamp(.5rem,5vh,4rem);text-align:center;font-size:1.25rem;max-width:26ch}
 .ver .pe{grid-area:pe;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .convite{display:flex;gap:.9rem;align-items:center}
 .convite .qr{width:112px;padding:8px;border-radius:12px;flex:none}
@@ -348,7 +348,7 @@ function pintarCeu(g, w, h) {
 class Nuvem {
   constructor(tela) {
     this.tela = tela; this.g = tela.getContext('2d');
-    this.p = new Map(); this.gotas = []; this.brilhos = []; this.soltas = [];
+    this.p = new Map(); this.gotas = []; this.brilhos = []; this.soltas = []; this.aluno = null;
     this.area = null; this.duas = false; this.origem = null; this.destaque = null; this.t = 0;
     this.medida = document.createElement('canvas').getContext('2d');
     this.redimensionar();
@@ -402,12 +402,12 @@ class Nuvem {
     for (const ch of k) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
     const al = n => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 * n; };
     const w = { k, t: c.t, a: c.a, b: c.b, n: c.a + c.b, tipo, fs: 0, alvo: 0, x: null, y: null, tx: null, ty: null,
-      vx: 0, vy: 0, s: CALMO ? 1 : 0, pulso: 0, fase: al(6.28), espera: atraso + (gota ? 900 : 0), saindo: false, bolhas: [] };
+      vx: 0, vy: 0, s: CALMO ? 1 : 0, pulso: 0, fase: al(6.28), espera: atraso, saindo: false, bolhas: [] };
     this.medida.font = `800 100px ${FONTE}`;
     w.larg = this.medida.measureText(w.t).width;
     for (let i = 0; i < 7; i++) w.bolhas.push([al(1), al(1)]);
     this.p.set(k, w);
-    if (gota) this.gotas.push({ w, t: -atraso, tipo });
+    if (gota) w.espera = this.lancar({ w, tipo }, atraso);
   }
   repetir(w, c, tipo, gota, atraso) {
     const vinhaDe = w.tipo;
@@ -417,8 +417,19 @@ class Nuvem {
       w.n = c.a + c.b; w.pulso = 1;
       if (tipo === 'ab' && w.tipo !== 'ab') this.fundir(w, w.tipo); else w.tipo = tipo;
     };
-    if (gota) this.gotas.push({ w, t: -atraso, tipo: tipo === 'ab' ? (vinhaDe === 'a' ? 'b' : 'a') : tipo, fim: () => { chegar(); this.refazer = true; } });
+    if (gota) this.lancar({ w, tipo: tipo === 'ab' ? (vinhaDe === 'a' ? 'b' : 'a') : tipo, fim: () => { chegar(); this.refazer = true; } }, atraso);
     else chegar();
+  }
+  /** Até 3 palavras por vez chegam de aviãozinho; as outras, em gotas de luz. Devolve quando ela pousa. */
+  lancar(d, atraso) {
+    d.aviao = this.gotas.filter(x => x.aviao).length < 3;
+    if (this.aluno && this.aluno.fase === 'espera') {
+      // A primeira palavra é lançada pelo aluno.
+      this.aluno.fase = 'lanca'; this.aluno.t = 0; d.aluno = d.aviao = true; atraso = 520;
+    }
+    d.dura = d.aviao ? 1650 : 900; d.t = -atraso; d.lado = Math.random() < .5 ? -1 : 1;
+    this.gotas.push(d);
+    return atraso + d.dura;
   }
   fundir(w, vinhaDe) {
     if (CALMO) { w.tipo = 'ab'; return; }
@@ -591,13 +602,17 @@ class Nuvem {
     }
   }
   efeitos(g, dt) {
+    if (this.aluno) this.desenharAluno(g, dt);
     const o = this.origem ? this.origem() : { x: this.area.x + this.area.w / 2, y: this.h + 10 };
     this.gotas = this.gotas.filter(d => {
       d.t += dt;
       if (d.t < 0) return true;
-      const u = Math.min(1, d.t / 900), alvo = d.w;
+      const u = Math.min(1, d.t / d.dura), alvo = d.w;
       if (alvo.x == null) return true;
-      for (let i = 9; i >= 0; i--) {
+      if (d.aviao) {
+        if (!d.de) d.de = d.aluno && this.aluno ? this.aluno.mao : o;
+        this.voar(g, d.de, alvo, u, d.aluno ? 1 : d.lado, CORES[d.tipo === 'b' ? 'b' : 'a'], d);
+      } else for (let i = 9; i >= 0; i--) {
         const v = Math.max(0, u - i * .022), e = 1 - Math.pow(1 - v, 2.4);
         const x = o.x + (alvo.x - o.x) * v, y = o.y + (alvo.y - o.y) * e;
         g.globalAlpha = i ? .32 * (1 - i / 10) : 1; g.fillStyle = '#ffd45e';
@@ -619,21 +634,118 @@ class Nuvem {
       g.stroke(); return true;
     });
     this.soltas = this.soltas.filter(s => {
-      s.t += dt / 1500; if (s.t >= 1) return false;
-      const e = s.t * s.t * (3 - 2 * s.t), w = s.w; w.es = 1 - e * .55;
-      const x = s.x + Math.sin(s.t * 5) * 22, y = s.y + (-70 - s.y) * e;
+      s.t += dt / 1700; if (s.t >= 1) return false;
+      if (s.t < 0) return true;
+      const w = s.w;
+      if (s.t > .3) {
+        // Dobrou: agora é um aviãozinho e sobe em curva até sair da tela.
+        const em = v => [s.x + s.lado * (Math.sin(v * 3.3) * this.w * .3), s.y - v * v * (s.y + 90) - v * 30], v = (s.t - .3) / .7, [x, y] = em(v), [a, b] = em(v + .02);
+        g.fillStyle = '#ffd45e';
+        for (let i = 2; i < 11; i++) { const q = v - i * .035; if (q < 0) break; const [c, d] = em(q); g.globalAlpha = .85 * (1 - i / 11); g.beginPath(); g.arc(c, d, 2.8, 0, 6.2832); g.fill(); }
+        g.globalAlpha = 1; this.aviao(g, x, y, Math.atan2(b - y, a - x), Math.min(1.35, .5 + v * 8), CORES[s.cor]); return true;
+      }
+      const e = s.t / .3, x = s.x, y = s.y - e * 14; w.es = e < .55 ? 1 : 1 - (e - .55) / .45 * .8;
       g.fillStyle = CORES[s.cor][1]; g.beginPath(); this.forma(g, w, x, y + 7, w.es); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); this.forma(g, w, x, y, w.es); g.fill();
       this.texto(g, w, x, y); return true;
     });
   }
-  /** A palavra enviada pelo celular decola do campo de texto. */
+  /** Aviãozinho de papel: nariz para a direita, uma asa clara, a outra na cor da nuvem. */
+  aviao(g, x, y, ang, e, cor) {
+    g.save(); g.translate(x, y); g.rotate(ang); if (Math.cos(ang) < 0) g.scale(1, -1); g.scale(e, e); g.lineJoin = 'round';
+    const f = (c, p) => { g.fillStyle = c; g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); };
+    f(cor[1], [[26, 0], [-16, 3], [-9, 15]]);
+    f(cor[0], [[26, 0], [-22, 9], [-15, 2]]);
+    f('#ffffff', [[26, 0], [-24, -15], [-15, 2]]);
+    g.restore();
+  }
+  voar(g, o, alvo, u, lado, cor, d) {
+    const [ax, ay] = this.pos(alvo), dist = Math.hypot(ax - o.x, ay - o.y), larg = Math.min(260, this.area.w * .3) * lado;
+    const p = [[o.x, o.y], [o.x + larg * .55 + (d.aluno ? 60 : 0), o.y - dist * .55 - 40], [ax + larg, ay - Math.min(150, this.area.h * .32)], [ax, ay]];
+    const em = v => { const q = 1 - v; return [0, 1].map(i => q * q * q * p[0][i] + 3 * q * q * v * p[1][i] + 3 * q * v * v * p[2][i] + v * v * v * p[3][i]); };
+    const v = 1 - Math.pow(1 - u, 1.3), t = Math.min(1, v), [x, y] = em(t), [x2, y2] = em(Math.min(1, t + .012)), [x1, y1] = em(Math.max(0, t - .012));
+    // Rastro tracejado, como nos desenhos de caderno.
+    g.fillStyle = '#ffd45e';
+    for (let i = 2; i < 13; i++) {
+      const w = t - i * .026; if (w < .02) break;
+      const [a, b] = em(w); g.globalAlpha = .85 * (1 - i / 13) * (1 - Math.max(0, u - .85) / .15); g.beginPath(); g.arc(a, b, 3.1, 0, 6.2832); g.fill();
+    }
+    g.globalAlpha = 1;
+    const e = Math.max(.9, Math.min(1.5, this.h / 620)) * (u > .9 ? Math.max(.05, 1 - (u - .9) / .1 * .75) : 1);
+    this.aviao(g, x, y, Math.atan2(y2 - y1, x2 - x1) + Math.sin(u * 15) * .07 * (1 - u), e, cor);
+    d.x = x; d.y = y;
+  }
+  /** Aluno de papel recortado: espera na nuvem vazia, lança a primeira palavra e se despede. */
+  chamarAluno() { if (!this.aluno) this.aluno = { fase: CALMO ? 'espera' : 'entra', t: 0, mao: { x: 0, y: 0 } }; }
+  dispensarAluno() { if (CALMO) this.aluno = null; else if (this.aluno && this.aluno.fase !== 'sai' && this.aluno.fase !== 'lanca') { this.aluno.fase = 'sai'; this.aluno.t = 0; } }
+  desenharAluno(g, dt) {
+    const al = this.aluno, a = this.area; al.t += dt; al.vida = (al.vida || 0) + dt;
+    const T = al.t, liso = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    if (al.fase === 'entra' && T > 700) { al.fase = 'espera'; al.t = 0; }
+    if (al.fase === 'lanca' && T > 2700) { al.fase = 'sai'; al.t = 0; }
+    if (al.fase === 'sai' && T > 900) { this.aluno = null; return; }
+    const S = Math.max(.55, Math.min(1.6, Math.min(a.h * .46 / 235, a.w / 330)));
+    const quica = v => 1 + 2.2 * Math.pow(v - 1, 3) + 1.2 * Math.pow(v - 1, 2);
+    const sobe = al.fase === 'entra' ? quica(liso((T - 180) / 520)) : al.fase === 'sai' ? 1 - liso(T / 420) : 1;
+    const nuv = al.fase === 'entra' ? quica(liso(T / 420)) : al.fase === 'sai' ? 1 - liso((T - 380) / 480) : 1;
+    const bx = a.x + a.w / 2, by = a.y + a.h - 34 * S + (CALMO ? 0 : Math.sin(al.vida / 1500) * 3);
+    g.save(); g.translate(bx, by); g.scale(S * Math.max(.01, nuv), S * Math.max(.01, nuv));
+    const papel = (cor, sombra, forma, dy = 6) => { g.fillStyle = sombra; g.save(); g.translate(0, dy); g.beginPath(); forma(); g.fill(); g.restore(); g.fillStyle = cor; g.beginPath(); forma(); g.fill(); };
+    const bola = (x, y, r) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832); };
+    // Pose do braço: segura, arma para trás, lança por cima da cabeça e acena.
+    const lanc = al.fase === 'lanca', resp = CALMO ? 0 : Math.sin(al.vida / 620);
+    const poses = { segura: [-84 + resp * 2, -146 + resp * 5, -.55 + resp * .05], arma: [-108, -120, -.75], solta: [-34, -226, -.6], aceno: [-82 + Math.sin(T / 95) * 13, -196, 0] };
+    const entre = (p, q, v) => p.map((n, i) => n + (q[i] - n) * v);
+    let mao = poses.segura;
+    if (lanc) mao = T < 330 ? entre(poses.segura, poses.arma, liso(T / 330)) : T < 520 ? entre(poses.arma, poses.solta, Math.pow((T - 330) / 190, 1.6)) : T < 1500 ? entre(poses.solta, [-70, -176, 0], liso((T - 700) / 500)) : entre([-70, -176, 0], poses.aceno, liso((T - 1500) / 250));
+    const [mx, my, ang] = mao, yc = (1 - sobe) * 250, inc = lanc ? (T < 330 ? -.07 * liso(T / 330) : .09 * (1 - liso((T - 520) / 500))) : resp * .012;
+    al.mao = { x: bx + mx * S, y: by + (my + yc) * S };
+    g.save(); g.beginPath(); g.rect(-260, -420, 520, 420); g.clip(); g.translate(0, yc);
+    const PELE = '#9c6644', PELE2 = '#7c4d31', CAB = '#2b1a2f', BL = '#ffd45e', BL2 = '#d39f2a';
+    g.save(); g.rotate(inc);
+    // cabelo de trás
+    papel(CAB, '#1a0f1e', () => { bola(-34, -150, 22); bola(34, -150, 22); bola(-40, -172, 20); bola(40, -172, 20); bola(0, -160, 46); }, 5);
+    // corpo
+    papel(BL, BL2, () => { g.moveTo(-54, 20); g.lineTo(-50, -64); g.quadraticCurveTo(-46, -92, -18, -94); g.lineTo(18, -94); g.quadraticCurveTo(46, -92, 50, -64); g.lineTo(54, 20); }, 0);
+    g.fillStyle = PELE2; g.beginPath(); g.roundRect(-13, -112, 26, 28, 12); g.fill();
+    // braço apoiado
+    g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = PELE; g.lineWidth = 19; g.beginPath(); g.moveTo(46, -62); g.quadraticCurveTo(76, -34, 60, -6); g.stroke();
+    g.strokeStyle = BL2; g.lineWidth = 27; g.beginPath(); g.moveTo(40, -72); g.lineTo(54, -52); g.stroke();
+    // cabeça
+    papel(PELE, PELE2, () => { bola(0, -143, 38); bola(-37, -140, 8); bola(37, -140, 8); }, 4);
+    papel(CAB, CAB, () => { bola(-28, -172, 17); bola(-9, -181, 19); bola(13, -181, 19); bola(31, -170, 16); }, 0);
+    // rosto: os olhos acompanham o avião
+    let ox = -3.2, oy = -2;
+    const av = this.gotas.find(d => d.aluno && d.x != null);
+    if (lanc && T > 520) { if (av) { const dx = av.x - bx, dy = av.y - (by - 143 * S), n = Math.hypot(dx, dy) || 1; al.ol = [dx / n * 4.5, dy / n * 4.5]; } [ox, oy] = al.ol || [0, -4]; if (T > 1900) ox = oy = 0; }
+    const pisca = !CALMO && al.vida % 3400 < 130;
+    g.fillStyle = '#1a0f1e';
+    for (const e of [-14, 14]) { g.beginPath(); g.ellipse(e + ox, -144 + oy, 4.6, pisca ? .9 : 5.6, 0, 0, 6.2832); g.fill(); }
+    g.fillStyle = '#c97b5a'; for (const e of [-24, 24]) { g.beginPath(); g.arc(e + ox * .4, -131, 5.5, 0, 6.2832); g.fill(); }
+    g.strokeStyle = '#1a0f1e'; g.lineWidth = 3.4; g.beginPath();
+    if (lanc && T > 330 && T < 1550) { g.fillStyle = '#5a1f2a'; g.ellipse(ox * .5, -124, 8.5, 7.5, 0, 0, 6.2832); g.fill(); } else { g.arc(ox * .5, -132, 10, .35, Math.PI - .35); g.stroke(); }
+    g.restore();
+    // braço que lança (dois segmentos)
+    const sx = -40, sy = -76, L1 = 58, L2 = 66, dx = mx - sx, dy = my - sy, dd = Math.min(L1 + L2 - 1, Math.hypot(dx, dy)), b = Math.atan2(dy, dx), c = Math.acos((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd));
+    const kx = sx + Math.cos(b - c) * L1, ky = sy + Math.sin(b - c) * L1;
+    g.lineCap = g.lineJoin = 'round';
+    if (al.fase !== 'sai' && !(lanc && T >= 520)) this.aviao(g, mx + 6, my - 9, ang, 1.15, CORES.a);
+    g.strokeStyle = PELE; g.lineWidth = 19; g.beginPath(); g.moveTo(sx, sy); g.lineTo(kx, ky); g.lineTo(mx, my); g.stroke();
+    g.strokeStyle = BL2; g.lineWidth = 27; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (kx - sx) * .52, sy + (ky - sy) * .52); g.stroke();
+    g.fillStyle = PELE; g.beginPath(); g.arc(mx, my, 12, 0, 6.2832); g.fill();
+    g.restore();
+    // nuvem de onde ele aparece
+    papel('#cfe4ff', '#86a9e6', () => { g.roundRect(-112, -20, 224, 46, 23); bola(-78, -12, 27); bola(-36, -20, 24); bola(8, -16, 28); bola(52, -20, 23); bola(86, -8, 24); }, 9);
+    g.restore();
+  }
+  /** A palavra enviada pelo celular vira um aviãozinho e decola do campo de texto. */
   decolar(texto, x, y, cor, i = 0) {
     if (CALMO) return;
     this.medida.font = `800 100px ${FONTE}`;
     const w = { t: texto, k: '#', fs: 30, larg: this.medida.measureText(texto).width, selo: '', bolhas: Array.from({ length: 7 }, () => [Math.random(), Math.random()]) };
     w.fs = Math.min(30, (this.w - 60) / (w.larg / 100 + .8)); this.caixa(w);
-    this.soltas.push({ w, x, y, t: -i * .12, cor });
+    this.soltas.push({ w, x, y, t: -i * .12, cor, lado: i % 2 ? -1 : 1 });
   }
   em(x, y) {
     let achou = null;
@@ -921,6 +1033,7 @@ async function telaVer(codigo, admin) {
     const m = contar(r);
     nuvem.definir(maiores(m), opc);
     $('.vazia').hidden = m.size > 0;
+    if (!m.size && !acabou) nuvem.chamarAluno(); else if (CALMO || acabou || nuvem.aluno && nuvem.aluno.fase !== 'lanca') nuvem.dispensarAluno();
     bReplay.disabled = $('#baixar').disabled = !m.size;
     $('.so-leitor').innerHTML = [...m.values()].sort((x, y) => y.a + y.b - x.a - x.b).map(c => `<li>${esc(c.t)}, ${vezes(c.a + c.b)}</li>`).join('');
     mostrarNumeros();
@@ -931,7 +1044,7 @@ async function telaVer(codigo, admin) {
   // Quando o tempo acaba, a nuvem continua na tela para a turma ver e salvar.
   const encerrarTela = () => {
     if (acabou) return;
-    acabou = true; parar(); r.admin = false;
+    acabou = true; parar(); r.admin = false; nuvem.dispensarAluno();
     fecharBalao(); painel.hidden = true;
     $('.convite .qr').hidden = $('.convite .chamada').hidden = true;
     if ($('#gerenciar')) $('#gerenciar').hidden = true;
@@ -962,7 +1075,7 @@ async function telaVer(codigo, admin) {
     if (replay) { clearInterval(replay); replay = null; bReplay.textContent = 'Ver replay'; atualizar({ gota: false }); return; }
     fecharBalao();
     const ev = r.ev.slice(), fonte = r, dur = Math.min(20000, Math.max(3000, ev.length * 500)), t0 = performance.now();
-    nuvem.p.clear(); nuvem.gotas = []; nuvem.brilhos = [];
+    nuvem.p.clear(); nuvem.gotas = []; nuvem.brilhos = []; nuvem.aluno = null;
     bReplay.textContent = 'Parar replay';
     let feito = -1;
     replay = setInterval(() => {
