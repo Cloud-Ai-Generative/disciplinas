@@ -1,6 +1,8 @@
 # disciplinas
 Conteúdo de várias disciplinas e aulas ministradas
 
+**🌐 Página do professor: [cloud-ai-generative.github.io/disciplinas](https://cloud-ai-generative.github.io/disciplinas/)**
+
 ## 🪄 Projeto principal: HTMLearning
 
 <a href="https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html"><img src="projeto-htmlearning/img/og-htmlearning.jpg" alt="HTMLearning: metodologias ativas em aulas interativas criadas com IA" width="600"></a>
