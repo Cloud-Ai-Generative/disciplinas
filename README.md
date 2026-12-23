@@ -1,7 +1,15 @@
 # disciplinas
 Conteúdo de várias disciplinas e aulas ministradas
 
-## Ferramentas para professores
+## 🪄 Projeto principal: HTMLearning
+
+<a href="https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html"><img src="projeto-htmlearning/img/og-htmlearning.jpg" alt="HTMLearning: metodologias ativas em aulas interativas criadas com IA" width="600"></a>
+
+Transforme o sumário da sua aula em uma aula interativa, com metodologias ativas, usando a IA de sua preferência. Gratuito, sem programar, e a aula pronta funciona até sem internet.
+
+**[Criar uma aula](https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html)** | [Ver aulas prontas](https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html#galeria)
+
+## Mais ferramentas para professores
 
 ### ☁️ Nuvem de palavras ao vivo
 
@@ -10,14 +18,6 @@ Conteúdo de várias disciplinas e aulas ministradas
 Escreva uma ou duas frases, compartilhe o link ou o QR code e veja as palavras da turma formarem a nuvem na hora. Gratuita e sem login. Cada nuvem dura 24 horas.
 
 **[Criar uma nuvem](https://cloud-ai-generative.github.io/disciplinas/nuvem-palavras/)** | [Ver um exemplo](https://cloud-ai-generative.github.io/disciplinas/nuvem-palavras/?codigo=DEMO&ver=nuvem)
-
-### 🪄 HTMLearning
-
-<a href="https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html"><img src="projeto-htmlearning/img/og-htmlearning.jpg" alt="HTMLearning: metodologias ativas em aulas interativas criadas com IA" width="600"></a>
-
-Transforme o sumário da sua aula em uma aula interativa, com metodologias ativas, usando a IA de sua preferência. Gratuito, sem programar, e a aula pronta funciona até sem internet.
-
-**[Criar uma aula](https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html)** | [Ver aulas prontas](https://cloud-ai-generative.github.io/disciplinas/projeto-htmlearning/index.html#galeria)
 
 ## Disciplinas em destaque
 
